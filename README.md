@@ -34,18 +34,6 @@ gradlew.bat runKitchen     # in a third terminal
 Needs JDK 17; see [docs/07-getting-started.md](docs/07-getting-started.md) for the full walkthrough,
 including what you'll actually see in each app.
 
-## Documentation
-
-| Doc | What's in it |
-|---|---|
-| [01-project-brief.md](docs/01-project-brief.md) | The assignment brief as given |
-| [02-requirements-and-scope.md](docs/02-requirements-and-scope.md) | What was actually required vs. left open |
-| [03-architecture-and-protocol.md](docs/03-architecture-and-protocol.md) | How the pieces are organized and talk to each other |
-| [04-build-and-run.md](docs/04-build-and-run.md) | Full command reference, what's been verified, troubleshooting |
-| [05-ui-polish.md](docs/05-ui-polish.md) | The design reasoning behind how each app looks |
-| [06-group-work-distribution.md](docs/06-group-work-distribution.md) | Who owns which part of the project |
-| [07-getting-started.md](docs/07-getting-started.md) | Plain-language walkthrough for anyone opening this cold |
-
 ## Status
 
 Builds and runs cleanly (`gradlew.bat build`), full test suite passing, including an automated
