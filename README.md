@@ -38,4 +38,3 @@ including what you'll actually see in each app.
 
 Builds and runs cleanly (`gradlew.bat build`), full test suite passing, including an automated
 end-to-end test that drives a real server and both clients' networking code over an actual socket.
-See 04-build-and-run.md for exactly what has and hasn't been verified.
