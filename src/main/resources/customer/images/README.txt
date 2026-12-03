@@ -43,3 +43,29 @@ drink-mango.jpg   -   Fresh Mango Juice
 drink-tamarind.jpg   -   Tamarind and Ginger Cooler
 drink-sparkling.jpg   -   Sparkling Water (750ml)
 drink-still.jpg   -   Still Water (750ml)
+
+All 34 dishes now have a photo. Credits for the ones sourced from Wikimedia
+Commons (all freely licensed; attribution kept here per the note above):
+
+starter-mishkaki.jpg   - "Mishkaki at Coco Beach, Oysterbay" by Zizounyc, CC BY-SA 4.0
+                          https://commons.wikimedia.org/wiki/File:Mishkaki_at_Coco_Beach,_Oysterbay..jpg
+starter-burrata.jpg    - "A Burrata Salad with cherry tomatoes from Fast Gourmet" by Peachyeung316, CC BY-SA 4.0
+                          https://commons.wikimedia.org/wiki/File:A_Burrata_Salad_with_cherry_tomatoes_from_Fast_Gourmet.jpg
+main-pilau.jpg         - "Pilau la nyanya" by Misosi, CC BY-SA 4.0
+                          https://commons.wikimedia.org/wiki/File:Pilau_la_nyanya.jpg
+main-maharagwe.jpg     - "MaharaGwe yaliyoungwa kwa nazi" by saM Fumbwani, CC BY-SA 4.0
+                          https://commons.wikimedia.org/wiki/File:MaharaGwe_yaliyoungwa_kwa_nazi.jpg
+main-salmon.jpg        - "Salmon with garlic and herbs, crushed potatoes and peas" by HaJunkiyada, CC BY-SA 4.0
+                          https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Salmon_with_garlic_and_herbs,_crushed_potatoes_and_peas.jpg
+main-tenderloin.jpg    - "Beef tenderloin - Guillaume at Bennelong" by Alpha from Melbourne, Australia, CC BY-SA 2.0
+                          https://commons.wikimedia.org/wiki/File:Beef_tenderloin_-_Guillaume_at_Bennelong.jpg
+side-kachumbari.jpg    - "Kachumbari" by Charles Haynes, CC BY-SA 2.0
+                          https://commons.wikimedia.org/wiki/File:Kachumbari.jpg
+side-coconutrice.jpg   - "Kiribath" by AntanO, CC BY-SA 4.0
+                          https://commons.wikimedia.org/wiki/File:Kiribath.jpg
+side-chapati.jpg       - "Chapati kenya" by safaritravelplus, CC0
+                          https://commons.wikimedia.org/wiki/File:Chapati_kenya.jpg
+dessert-brulee.jpg     - "Crème brûlée w. whipped cream" by Lindsey40186, CC BY-SA 4.0
+                          https://commons.wikimedia.org/wiki/File:Cr%C3%A8me_br%C3%BBl%C3%A9e_w._whipped_cream.jpg
+
+The rest were supplied directly by the group (no external credit needed).
