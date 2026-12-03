@@ -1,6 +1,8 @@
 package school.swe2040.restaurant.customer;
 
 import javafx.geometry.Insets;
+import javafx.stage.Modality;
+import javafx.stage.Window;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
@@ -15,6 +17,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
 import javafx.util.Callback;
 import school.swe2040.restaurant.models.MenuItem;
+import school.swe2040.restaurant.models.Money;
 import school.swe2040.restaurant.models.OrderItem;
 import school.swe2040.restaurant.models.Size;
 import school.swe2040.restaurant.models.SpiceLevel;
@@ -32,9 +35,16 @@ import java.util.Optional;
  */
 public final class CustomizeDialog extends Dialog<OrderItem> {
 
-    public CustomizeDialog(MenuItem menuItem) {
-        setTitle("Customize " + menuItem.getName());
-        setHeaderText(menuItem.getName() + "  ·  $" + String.format("%.2f", menuItem.getBasePrice()));
+    public CustomizeDialog(MenuItem menuItem, Window owner) {
+        // Tie this pop-up to the customer window: it opens centred on it,
+        // stays above it only, and blocks only it, instead of floating over
+        // whatever other program happens to be on screen.
+        if (owner != null) {
+            initOwner(owner);
+            initModality(Modality.WINDOW_MODAL);
+        }
+        setTitle("Customise " + menuItem.getName());
+        setHeaderText(menuItem.getName() + "  ·  " + Money.format(menuItem.getBasePrice()));
 
         VBox content = new VBox(14);
         content.setPadding(new Insets(22));
@@ -65,8 +75,8 @@ public final class CustomizeDialog extends Dialog<OrderItem> {
 
         List<CheckBox> addOnChecks = new ArrayList<>();
         if (!menuItem.getAvailableAddOns().isEmpty()) {
-            content.getChildren().add(fieldLabel("Add-ons  (+$"
-                    + String.format("%.2f", MenuItem.ADD_ON_PRICE) + " each)"));
+            content.getChildren().add(fieldLabel("Add-ons  (+"
+                    + Money.format(MenuItem.ADD_ON_PRICE) + " each)"));
             VBox addOnsBox = new VBox(8);
             for (String addOn : menuItem.getAvailableAddOns()) {
                 CheckBox checkBox = new CheckBox(addOn);

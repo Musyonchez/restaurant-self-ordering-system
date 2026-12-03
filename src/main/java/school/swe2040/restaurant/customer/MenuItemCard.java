@@ -3,12 +3,17 @@ package school.swe2040.restaurant.customer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import school.swe2040.restaurant.models.MenuItem;
+import school.swe2040.restaurant.models.Money;
 import school.swe2040.restaurant.models.OrderItem;
 
 import java.util.function.Consumer;
@@ -24,29 +29,20 @@ import java.util.function.Consumer;
  */
 public final class MenuItemCard extends VBox {
 
+    private static final double IMAGE_HEIGHT = 150;
+
     public MenuItemCard(MenuItem menuItem, Consumer<OrderItem> onAddToCart) {
-        setSpacing(10);
-        setPadding(new Insets(18));
-        // At the app's fixed 1280-wide window, the menu area (after the cart
-        // panel and all padding/gaps) works out to roughly 830-845px. A
-        // 272px card only ever fits 2 per row there (3 would need 852px),
-        // leaving close to a third of that width empty. 250px comfortably
-        // fits 3 per row (786px) with margin to spare.
+        setSpacing(0);
+        // At the app's fixed 1280-wide window, the menu area works out to
+        // roughly 830-845px, so 250px cards fit three per row.
         setPrefWidth(250);
-        setMinHeight(210);
+        setMinHeight(330);
         setMaxWidth(250);
         getStyleClass().add("menu-item-card");
-
-        Label categoryBadge = new Label(OrderItemFormatter.categoryIcon(menuItem.getCategory()));
-        categoryBadge.getStyleClass().add("menu-item-category-badge");
 
         Label nameLabel = new Label(menuItem.getName());
         nameLabel.getStyleClass().add("menu-item-name");
         nameLabel.setWrapText(true);
-        HBox.setHgrow(nameLabel, Priority.ALWAYS);
-
-        HBox topRow = new HBox(10, categoryBadge, nameLabel);
-        topRow.setAlignment(Pos.TOP_LEFT);
 
         Label descriptionLabel = new Label(menuItem.getDescription());
         descriptionLabel.getStyleClass().add("menu-item-description");
@@ -55,34 +51,76 @@ public final class MenuItemCard extends VBox {
         HBox hintsRow = new HBox(6);
         hintsRow.getStyleClass().add("menu-item-hints");
         if (menuItem.isSizeCustomizable()) {
-            hintsRow.getChildren().add(hintChip("↕", "Size"));
+            hintsRow.getChildren().add(hintChip("Size"));
         }
         if (menuItem.isSpiceCustomizable()) {
-            hintsRow.getChildren().add(hintChip("🌶", "Spice"));
+            hintsRow.getChildren().add(hintChip("Spice"));
         }
         if (!menuItem.getAvailableAddOns().isEmpty()) {
-            hintsRow.getChildren().add(hintChip("+", "Add-ons"));
+            hintsRow.getChildren().add(hintChip("Add-ons"));
         }
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        Label priceLabel = new Label(String.format("$%.2f", menuItem.getBasePrice()));
+        Label priceLabel = new Label(Money.format(menuItem.getBasePrice()));
         priceLabel.getStyleClass().add("menu-item-price");
 
-        Button addButton = new Button("+  Add to Order");
-        addButton.getStyleClass().addAll("secondary-button", "touch-button");
+        Button addButton = new Button("Add to Order");
+        addButton.getStyleClass().addAll("primary-button", "touch-button");
         addButton.setMaxWidth(Double.MAX_VALUE);
         addButton.setOnAction(event -> {
-            CustomizeDialog dialog = new CustomizeDialog(menuItem);
+            CustomizeDialog dialog = new CustomizeDialog(menuItem, getScene() == null ? null : getScene().getWindow());
             dialog.promptForOrderItem().ifPresent(onAddToCart);
         });
 
-        getChildren().addAll(topRow, descriptionLabel, hintsRow, spacer, priceLabel, addButton);
+        VBox body = new VBox(8, nameLabel, descriptionLabel, hintsRow, spacer, priceLabel, addButton);
+        body.setPadding(new Insets(14, 16, 16, 16));
+        VBox.setVgrow(body, Priority.ALWAYS);
+
+        getChildren().addAll(buildPhoto(menuItem), body);
     }
 
-    private static Label hintChip(String icon, String text) {
-        Label chip = new Label(icon + " " + text);
+    /**
+     * The dish photograph. Looks for src/main/resources/customer/images/&lt;item id&gt;.jpg
+     * (for example starter-samosa.jpg). The file is cropped from the centre to
+     * a fixed shape so every card has the same image size. If no photograph
+     * has been added yet, a plain palette-coloured block is shown instead, so
+     * the menu still lays out correctly and nothing crashes.
+     */
+    private static StackPane buildPhoto(MenuItem menuItem) {
+        StackPane frame = new StackPane();
+        frame.setMinHeight(IMAGE_HEIGHT);
+        frame.setPrefHeight(IMAGE_HEIGHT);
+        frame.setMaxHeight(IMAGE_HEIGHT);
+        frame.getStyleClass().add("menu-item-photo");
+
+        java.net.URL url = MenuItemCard.class.getResource("/customer/images/" + menuItem.getId() + ".jpg");
+        if (url != null) {
+            Image image = new Image(url.toExternalForm(), 500, 0, true, true);
+            double targetRatio = 250.0 / IMAGE_HEIGHT;
+            double w = image.getWidth();
+            double h = image.getHeight();
+            ImageView view = new ImageView(image);
+            if (w > 0 && h > 0) {
+                double cropW = Math.min(w, h * targetRatio);
+                double cropH = cropW / targetRatio;
+                view.setViewport(new Rectangle2D((w - cropW) / 2, (h - cropH) / 2, cropW, cropH));
+            }
+            view.setFitWidth(250);
+            view.setFitHeight(IMAGE_HEIGHT);
+            view.setPreserveRatio(false);
+            frame.getChildren().add(view);
+        } else {
+            Label placeholder = new Label(OrderItemFormatter.categoryName(menuItem.getCategory()).toUpperCase());
+            placeholder.getStyleClass().add("menu-item-photo-placeholder");
+            frame.getChildren().add(placeholder);
+        }
+        return frame;
+    }
+
+    private static Label hintChip(String text) {
+        Label chip = new Label(text);
         chip.getStyleClass().add("hint-chip");
         return chip;
     }

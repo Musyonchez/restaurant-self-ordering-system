@@ -27,15 +27,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class OrderManagerTest {
 
-    private List<OrderItem> oneBurger() {
-        MenuItem burger = MenuCatalog.findById("main-burger").orElseThrow();
-        return Collections.singletonList(new OrderItem(burger, 1, null, null, Collections.emptyList(), ""));
+    private List<OrderItem> onePilau() {
+        MenuItem pilau = MenuCatalog.findById("main-pilau").orElseThrow();
+        return Collections.singletonList(new OrderItem(pilau, 1, null, null, Collections.emptyList(), ""));
     }
 
     @Test
     void placingAnOrderStartsItAtPlacedStatus() {
         OrderManager manager = new OrderManager();
-        Order order = manager.placeOrder(4, oneBurger()).orElseThrow();
+        Order order = manager.placeOrder(4, onePilau()).orElseThrow();
 
         assertEquals(OrderStatus.PLACED, order.getStatus());
         assertEquals(4, order.getTableNumber());
@@ -56,15 +56,15 @@ class OrderManagerTest {
     void placingAnOrderWithANonPositiveTableNumberIsRejected() {
         OrderManager manager = new OrderManager();
 
-        assertFalse(manager.placeOrder(0, oneBurger()).isPresent());
-        assertFalse(manager.placeOrder(-1, oneBurger()).isPresent());
+        assertFalse(manager.placeOrder(0, onePilau()).isPresent());
+        assertFalse(manager.placeOrder(-1, onePilau()).isPresent());
         assertTrue(manager.getAllOrders().isEmpty());
     }
 
     @Test
     void validTransitionsAdvanceOneStepAtATime() {
         OrderManager manager = new OrderManager();
-        Order order = manager.placeOrder(1, oneBurger()).orElseThrow();
+        Order order = manager.placeOrder(1, onePilau()).orElseThrow();
 
         Optional<Order> afterPreparing = manager.advanceStatus(order.getId(), OrderStatus.PREPARING);
         assertTrue(afterPreparing.isPresent());
@@ -82,7 +82,7 @@ class OrderManagerTest {
     @Test
     void skippingAStepIsRejected() {
         OrderManager manager = new OrderManager();
-        Order order = manager.placeOrder(2, oneBurger()).orElseThrow();
+        Order order = manager.placeOrder(2, onePilau()).orElseThrow();
 
         Optional<Order> result = manager.advanceStatus(order.getId(), OrderStatus.READY);
 
@@ -93,7 +93,7 @@ class OrderManagerTest {
     @Test
     void movingBackwardsIsRejected() {
         OrderManager manager = new OrderManager();
-        Order order = manager.placeOrder(3, oneBurger()).orElseThrow();
+        Order order = manager.placeOrder(3, onePilau()).orElseThrow();
         manager.advanceStatus(order.getId(), OrderStatus.PREPARING);
 
         Optional<Order> result = manager.advanceStatus(order.getId(), OrderStatus.PLACED);
@@ -112,7 +112,7 @@ class OrderManagerTest {
     @Test
     void concurrentAdvanceAttemptsOnTheSameOrderOnlySucceedOnce() throws InterruptedException {
         OrderManager manager = new OrderManager();
-        Order order = manager.placeOrder(5, oneBurger()).orElseThrow();
+        Order order = manager.placeOrder(5, onePilau()).orElseThrow();
 
         int threadCount = 8;
         ExecutorService pool = Executors.newFixedThreadPool(threadCount);
@@ -146,8 +146,8 @@ class OrderManagerTest {
     @Test
     void getAllOrdersReturnsEveryStoredOrder() {
         OrderManager manager = new OrderManager();
-        manager.placeOrder(1, oneBurger());
-        manager.placeOrder(2, oneBurger());
+        manager.placeOrder(1, onePilau());
+        manager.placeOrder(2, onePilau());
 
         List<Order> all = manager.getAllOrders();
 

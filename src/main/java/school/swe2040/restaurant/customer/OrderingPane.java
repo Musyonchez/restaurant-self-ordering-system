@@ -16,13 +16,16 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import school.swe2040.restaurant.client.ServerConnection;
 import school.swe2040.restaurant.models.MenuCatalog;
 import school.swe2040.restaurant.models.MenuCategory;
 import school.swe2040.restaurant.models.MenuItem;
+import school.swe2040.restaurant.models.Money;
 import school.swe2040.restaurant.models.Order;
 import school.swe2040.restaurant.models.OrderItem;
 import school.swe2040.restaurant.models.OrderStatus;
@@ -48,7 +51,7 @@ public final class OrderingPane extends BorderPane {
     private final Map<String, OrderStatusCard> statusCardsByOrderId = new LinkedHashMap<>();
     private final HBox myOrdersBox = new HBox(12);
     private final Label emptyOrdersHint = new Label("Your placed orders will appear here once submitted.");
-    private final Label totalLabel = new Label("$0.00");
+    private final Label totalLabel = new Label(Money.format(0));
     private final Label cartCountBadge = new Label("0");
 
     public OrderingPane(ServerConnection connection, int tableNumber) {
@@ -57,7 +60,7 @@ public final class OrderingPane extends BorderPane {
         getStyleClass().add("ordering-pane");
 
         setTop(buildHeader());
-        setCenter(buildMainArea());
+        setCenter(withAccent(buildMainArea()));
         setBottom(buildMyOrdersArea());
 
         connection.setOnStatusChanged(this::onOrderStatusChanged);
@@ -70,20 +73,20 @@ public final class OrderingPane extends BorderPane {
         header.setAlignment(Pos.CENTER_LEFT);
         header.getStyleClass().add("header-bar");
 
-        Label brandMark = new Label("🍴");
-        brandMark.getStyleClass().add("brand-mark");
+        Label brandName = new Label("MIALE HOUSE");
+        brandName.getStyleClass().add("brand-name");
 
         Label tableLabel = new Label("Table " + tableNumber);
         tableLabel.getStyleClass().add("header-title");
 
-        HBox tableBadge = new HBox(10, brandMark, tableLabel);
+        HBox tableBadge = new HBox(18, brandName, tableLabel);
         tableBadge.setAlignment(Pos.CENTER_LEFT);
         tableBadge.getStyleClass().add("table-badge");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label hint = new Label("👆  Tap an item to customize and add it to your order");
+        Label hint = new Label("Select a dish to customise it and add it to your order");
         hint.getStyleClass().add("header-hint");
 
         header.getChildren().addAll(tableBadge, spacer, hint);
@@ -103,6 +106,14 @@ public final class OrderingPane extends BorderPane {
 
         mainArea.getChildren().addAll(menuTabs, cartPanel);
         return mainArea;
+    }
+
+    /** Lays a faint line-art sprig over the bottom corner of the menu area, beside the cart. */
+    private StackPane withAccent(HBox mainArea) {
+        Pane sprig = Accents.sprig(0.9, 0.45);
+        StackPane.setAlignment(sprig, Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(sprig, new Insets(0, 380, 8, 0));
+        return new StackPane(mainArea, sprig);
     }
 
     private TabPane buildMenuTabs() {
@@ -132,7 +143,11 @@ public final class OrderingPane extends BorderPane {
             grid.getChildren().add(new MenuItemCard(item, this::addToCart));
         }
 
-        categoryContent.getChildren().addAll(heading, grid);
+        Region rule = new Region();
+        rule.getStyleClass().add("dotted-rule");
+        rule.setMinHeight(1);
+
+        categoryContent.getChildren().addAll(heading, rule, grid);
 
         ScrollPane scrollPane = new ScrollPane(categoryContent);
         scrollPane.setFitToWidth(true);
@@ -145,21 +160,19 @@ public final class OrderingPane extends BorderPane {
         panel.setPadding(new Insets(20));
         panel.getStyleClass().add("cart-panel");
 
-        Label cartIcon = new Label("🛒");
-        cartIcon.getStyleClass().add("cart-icon");
         Label cartTitle = new Label("Your Order");
         cartTitle.getStyleClass().add("cart-title");
         Region titleSpacer = new Region();
         HBox.setHgrow(titleSpacer, Priority.ALWAYS);
         cartCountBadge.getStyleClass().add("cart-count-badge");
-        HBox titleRow = new HBox(8, cartIcon, cartTitle, titleSpacer, cartCountBadge);
+        HBox titleRow = new HBox(8, cartTitle, titleSpacer, cartCountBadge);
         titleRow.setAlignment(Pos.CENTER_LEFT);
 
         ListView<OrderItem> cartList = new ListView<>(cartItems);
         cartList.setCellFactory(listView -> new CartItemCell());
         cartList.getStyleClass().add("cart-list");
         cartList.setFocusTraversable(false);
-        Label emptyCartLabel = new Label("Your cart is empty.\nTap a menu item to add it.");
+        Label emptyCartLabel = new Label("Your order is empty.\nSelect a dish to add it.");
         emptyCartLabel.setWrapText(true);
         cartList.setPlaceholder(emptyCartLabel);
         VBox.setVgrow(cartList, Priority.ALWAYS);
@@ -177,7 +190,7 @@ public final class OrderingPane extends BorderPane {
         HBox totalRow = new HBox(totalCaption, totalSpacer, totalLabel);
         totalRow.setAlignment(Pos.CENTER_LEFT);
 
-        Button placeOrderButton = new Button("✓  Place Order");
+        Button placeOrderButton = new Button("Place Order");
         placeOrderButton.getStyleClass().addAll("primary-button", "touch-button");
         placeOrderButton.setMaxWidth(Double.MAX_VALUE);
         placeOrderButton.setMinHeight(64);
@@ -196,7 +209,7 @@ public final class OrderingPane extends BorderPane {
         area.setPadding(new Insets(14, 24, 20, 24));
         area.getStyleClass().add("my-orders-area");
 
-        Label title = new Label("📋  My Orders");
+        Label title = new Label("My Orders");
         title.getStyleClass().add("my-orders-title");
 
         emptyOrdersHint.getStyleClass().add("my-orders-empty-hint");
@@ -219,7 +232,7 @@ public final class OrderingPane extends BorderPane {
 
     private void updateTotal() {
         double total = cartItems.stream().mapToDouble(OrderItem::getLineTotal).sum();
-        totalLabel.setText(String.format("$%.2f", total));
+        totalLabel.setText(Money.format(total));
     }
 
     private void placeOrder() {
@@ -244,6 +257,9 @@ public final class OrderingPane extends BorderPane {
                 + "Place Order again once it's restored.");
         alert.getDialogPane().getStylesheets().add(
                 getClass().getResource("/customer/customer.css").toExternalForm());
+        if (getScene() != null) {
+            alert.initOwner(getScene().getWindow());
+        }
         alert.showAndWait();
     }
 
@@ -263,28 +279,13 @@ public final class OrderingPane extends BorderPane {
     }
 
     private void onDisconnected() {
-        Label lostLabel = new Label("⚠  Connection to the kitchen was lost.");
+        Label lostLabel = new Label("Connection to the kitchen was lost.");
         lostLabel.getStyleClass().add("connection-lost-label");
         myOrdersBox.getChildren().add(0, lostLabel);
     }
 
     private static String categoryLabel(MenuCategory category) {
-        return OrderItemFormatter.categoryIcon(category) + "  " + categoryName(category);
-    }
-
-    private static String categoryName(MenuCategory category) {
-        switch (category) {
-            case STARTER:
-                return "Starters";
-            case MAIN:
-                return "Mains";
-            case DRINK:
-                return "Drinks";
-            case DESSERT:
-                return "Desserts";
-            default:
-                return category.name();
-        }
+        return OrderItemFormatter.categoryName(category);
     }
 
     /** Cell renderer for one cart line: quantity, name, customization summary, price and a remove button. */
@@ -314,10 +315,10 @@ public final class OrderingPane extends BorderPane {
             }
             HBox.setHgrow(labels, Priority.ALWAYS);
 
-            Label priceLabel = new Label(String.format("$%.2f", item.getLineTotal()));
+            Label priceLabel = new Label(Money.format(item.getLineTotal()));
             priceLabel.getStyleClass().add("cart-item-price");
 
-            Button removeButton = new Button("✕");
+            Button removeButton = new Button("×");
             removeButton.getStyleClass().add("remove-button");
             Tooltip.install(removeButton, new Tooltip("Remove"));
             removeButton.setOnAction(event -> cartItems.remove(item));

@@ -41,27 +41,35 @@
     -fx-background-color: -bg-app;
 
     /* ---- Color tokens (looked-up colors, referenced below as -fx-...: -token-name;) ---- */
-    -bg-app: #0a0d13;
-    -bg-panel: #11151d;
-    -bg-column: #161b24;
-    -bg-card: #1c212c;
-    -border-subtle: #2a3040;
-    -text-primary: #f3f5f9;
-    -text-secondary: #9aa4b8;
-    -text-muted: #5c6578;
-    -accent-gold: #f3c969;
+    /* Miale House palette (five colours; everything else is a tint of them):
+       ivory #F4EFE5, sage #849B78, chestnut #704B36, espresso #382F2A, dusty rose #D9A09A */
+    -bg-app: derive(#382F2A, -22%);
+    -bg-panel: #382F2A;
+    -bg-column: derive(#382F2A, 6%);
+    -bg-card: derive(#382F2A, 14%);
+    -border-subtle: derive(#382F2A, 28%);
+    -text-primary: #F4EFE5;
+    -text-secondary: derive(#F4EFE5, -25%);
+    -text-muted: derive(#F4EFE5, -48%);
+    -accent-gold: #D9A09A;
 
-    -status-placed: #4b8bf5;
-    -status-placed-bg: rgba(75, 139, 245, 0.12);
-    -status-preparing: #f59e0b;
-    -status-preparing-bg: rgba(245, 158, 11, 0.12);
-    -status-ready: #2fbf71;
-    -status-ready-bg: rgba(47, 191, 113, 0.12);
-    -status-served: #7d8aa3;
-    -status-served-bg: rgba(125, 138, 163, 0.10);
+    /* One colour per order status: chestnut = new, rose = being cooked,
+       sage = ready to collect, muted ivory = served. */
+    -status-placed: #704B36;
+    -status-placed-bg: rgba(112, 75, 54, 0.45);
+    -status-preparing: #D9A09A;
+    -status-preparing-bg: rgba(217, 160, 154, 0.18);
+    -status-ready: #849B78;
+    -status-ready-bg: rgba(132, 155, 120, 0.22);
+    -status-served: derive(#F4EFE5, -45%);
+    -status-served-bg: rgba(244, 239, 229, 0.08);
 
-    -age-warning: #eab308;
-    -age-critical: #ef4444;
+    /* Order-age signals reuse palette colours: rose is a warning, an ivory
+       border plus a heavier outline is "overdue". Combined with the timer
+       text turning bold, this stays readable without a red that is not in
+       the palette. */
+    -age-warning: #D9A09A;
+    -age-critical: #F4EFE5;
 }
 
 /* ---------------------------------------------------------------------- */
@@ -76,7 +84,7 @@
 }
 
 .connection-lost-label {
-    -fx-text-fill: white;
+    -fx-text-fill: #382F2A;
     -fx-background-color: -age-critical;
     -fx-font-family: "ManropeBold";
     -fx-font-size: 15px;
@@ -136,15 +144,15 @@
 
 .board-column {
     -fx-background-color: -bg-column;
-    -fx-background-radius: 14;
-    -fx-border-radius: 14;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
     -fx-border-width: 0 0 0 0;
     -fx-padding: 0;
 }
 
 .board-column-header {
     -fx-padding: 14 16 12 16;
-    -fx-background-radius: 14 14 0 0;
+    -fx-background-radius: 3 3 0 0;
 }
 
 .column-status-dot {
@@ -167,7 +175,7 @@
     -fx-font-size: 13px;
     -fx-text-fill: -text-primary;
     -fx-background-color: -bg-card;
-    -fx-background-radius: 10;
+    -fx-background-radius: 2;
     -fx-padding: 2 9 2 9;
 }
 
@@ -235,8 +243,8 @@
 
 .order-card {
     -fx-background-color: -bg-card;
-    -fx-background-radius: 12;
-    -fx-border-radius: 12;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
     -fx-border-width: 1.5;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 10, 0, 0, 3);
 }
@@ -262,12 +270,12 @@
 .order-card.age-warning {
     -fx-border-color: -age-warning;
     -fx-border-width: 2.5;
-    -fx-effect: dropshadow(gaussian, rgba(234,179,8,0.45), 16, 0.25, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(217,160,154,0.45), 16, 0.25, 0, 0);
 }
 .order-card.age-critical {
     -fx-border-color: -age-critical;
     -fx-border-width: 3;
-    -fx-effect: dropshadow(gaussian, rgba(239,68,68,0.55), 20, 0.3, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(244,239,229,0.50), 20, 0.3, 0, 0);
 }
 
 .order-card-header {
@@ -347,15 +355,15 @@
     -fx-font-size: 13px;
     -fx-text-fill: -status-served;
     -fx-background-color: -status-served-bg;
-    -fx-background-radius: 8;
+    -fx-background-radius: 2;
     -fx-padding: 8 10 8 10;
     -fx-alignment: center;
 }
 
 .advance-button {
-    -fx-text-fill: #0a0d13;
+    -fx-text-fill: #382F2A;
     -fx-font-family: "ManropeBold";
-    -fx-background-radius: 9;
+    -fx-background-radius: 3;
     -fx-cursor: hand;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 6, 0, 0, 2);
 }
@@ -376,7 +384,7 @@
 
 .advance-to-served {
     -fx-background-color: -status-served;
-    -fx-text-fill: white;
+    -fx-text-fill: #382F2A;
 }
 .advance-to-served:hover {
     -fx-background-color: derive(-status-served, 15%);

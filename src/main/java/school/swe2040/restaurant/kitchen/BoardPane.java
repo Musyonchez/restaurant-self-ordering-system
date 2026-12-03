@@ -78,9 +78,9 @@ public final class BoardPane extends BorderPane {
         logoDot.getStyleClass().add("header-logo-dot");
 
         VBox titleBlock = new VBox(1);
-        Label title = new Label("Kitchen Display");
+        Label title = new Label("Miale House");
         title.getStyleClass().add("header-title");
-        Label subtitle = new Label("Live expo board");
+        Label subtitle = new Label("Kitchen display  ·  live orders");
         subtitle.getStyleClass().add("header-subtitle");
         titleBlock.getChildren().addAll(title, subtitle);
 

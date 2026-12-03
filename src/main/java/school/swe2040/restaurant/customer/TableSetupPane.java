@@ -1,11 +1,13 @@
 package school.swe2040.restaurant.customer;
 
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -31,14 +33,13 @@ public final class TableSetupPane extends StackPane {
     public TableSetupPane(IntConsumer onTableNumberChosen) {
         getStyleClass().add("setup-pane");
 
-        Label logo = new Label("🍽");
+        Label logo = new Label("MIALE");
         logo.getStyleClass().add("setup-logo");
 
-        Label title = new Label("Welcome");
-        title.setFont(Font.font("System", FontWeight.BOLD, 48));
+        Label title = new Label("HOUSE");
         title.getStyleClass().add("setup-title");
 
-        Label subtitle = new Label("Enter this table's number to begin ordering");
+        Label subtitle = new Label("Kenyan cuisine and international classics. Enter your table number to begin.");
         subtitle.getStyleClass().add("setup-subtitle");
         subtitle.setWrapText(true);
         subtitle.setMaxWidth(380);
@@ -107,7 +108,17 @@ public final class TableSetupPane extends StackPane {
         layout.setAlignment(Pos.CENTER);
 
         setAlignment(Pos.CENTER);
-        getChildren().add(layout);
+
+        Pane lowerSprig = Accents.sprig(1.5, 0.55);
+        StackPane.setAlignment(lowerSprig, Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(lowerSprig, new Insets(0, 70, 40, 0));
+
+        Pane upperSprig = Accents.sprig(1.1, 0.40);
+        upperSprig.setRotate(180);
+        StackPane.setAlignment(upperSprig, Pos.TOP_LEFT);
+        StackPane.setMargin(upperSprig, new Insets(40, 0, 0, 70));
+
+        getChildren().addAll(upperSprig, lowerSprig, layout);
     }
 
     private static void showFieldError(Label errorLabel, String message) {
@@ -124,6 +135,9 @@ public final class TableSetupPane extends StackPane {
         alert.setContentText(message);
         alert.getDialogPane().getStylesheets().add(
                 getClass().getResource("/customer/customer.css").toExternalForm());
+        if (getScene() != null) {
+            alert.initOwner(getScene().getWindow());
+        }
         alert.showAndWait();
     }
 }

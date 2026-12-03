@@ -7,9 +7,9 @@ import java.io.Serializable;
  * price adjustment relative to a menu item's base price.
  */
 public enum Size implements Serializable {
-    SMALL(-1.00),
-    REGULAR(0.00),
-    LARGE(1.50);
+    SMALL(-300),
+    REGULAR(0),
+    LARGE(400);
 
     private final double priceDelta;
 

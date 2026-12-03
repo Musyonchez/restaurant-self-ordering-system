@@ -20,7 +20,7 @@ public final class MenuItem implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    public static final double ADD_ON_PRICE = 0.75;
+    public static final double ADD_ON_PRICE = 150;
 
     private final String id;
     private final String name;

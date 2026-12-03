@@ -34,25 +34,36 @@
    "Inter" with -fx-font-weight. */
 
 .root {
-    -rk-bg: #F7F1E6;
-    -rk-surface: #FFFFFF;
-    -rk-surface-alt: #EFE6D3;
-    -rk-surface-dark: #2A231D;
-    -rk-surface-dark-alt: #3A3127;
-    -rk-ink: #2A231D;
-    -rk-ink-soft: #6E6256;
-    -rk-ink-invert: #F6ECD9;
-    -rk-ink-invert-soft: #D8C9B3;
-    -rk-border: #E3D9C4;
-    -rk-primary: #B5472B;
-    -rk-primary-hover: #C65B3C;
-    -rk-primary-pressed: #9A3A22;
-    -rk-accent: #D99A2B;
-    -rk-accent-hover: #E4AC45;
-    -rk-success: #3C8F5C;
-    -rk-info: #4C6FD6;
-    -rk-danger: #D1483F;
-    -rk-danger-hover: #DD6056;
+    /* Miale House palette: five colours only. Everything else below is a
+       lighter or darker tint of one of these (derive) or the same colour
+       at partial opacity (rgba), never a new hue.
+         ivory #F4EFE5   sage #849B78   chestnut #704B36
+         espresso #382F2A   dusty rose #D9A09A */
+    -rk-ivory: #F4EFE5;
+    -rk-sage: #849B78;
+    -rk-chestnut: #704B36;
+    -rk-espresso: #382F2A;
+    -rk-rose: #D9A09A;
+
+    -rk-bg: -rk-ivory;
+    -rk-surface: derive(-rk-ivory, 45%);
+    -rk-surface-alt: derive(-rk-ivory, -5%);
+    -rk-surface-dark: -rk-espresso;
+    -rk-surface-dark-alt: derive(-rk-espresso, 12%);
+    -rk-ink: -rk-espresso;
+    -rk-ink-soft: derive(-rk-espresso, 38%);
+    -rk-ink-invert: -rk-ivory;
+    -rk-ink-invert-soft: derive(-rk-ivory, -22%);
+    -rk-border: derive(-rk-ivory, -13%);
+    -rk-primary: -rk-sage;
+    -rk-primary-hover: derive(-rk-sage, -8%);
+    -rk-primary-pressed: derive(-rk-sage, -16%);
+    -rk-accent: -rk-rose;
+    -rk-accent-hover: derive(-rk-rose, -8%);
+    -rk-success: -rk-sage;
+    -rk-info: -rk-chestnut;
+    -rk-danger: -rk-chestnut;
+    -rk-danger-hover: derive(-rk-chestnut, 12%);
 
     -fx-font-family: "Inter";
     -fx-background-color: -rk-bg;
@@ -70,31 +81,23 @@
 /* ---------- Table setup screen ---------- */
 
 .setup-pane {
-    -fx-background-color: linear-gradient(to bottom right, #2A231D, #17120F);
+    -fx-background-color: -rk-espresso;
 }
 
 .setup-divider {
-    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-background-color: rgba(244, 239, 229, 0.18);
 }
 
 .setup-logo {
-    -fx-font-size: 38px;
-    -fx-text-fill: -rk-ink-invert;
-    -fx-background-color: rgba(255, 255, 255, 0.08);
-    -fx-border-color: rgba(255, 255, 255, 0.18);
-    -fx-border-width: 1;
-    -fx-border-radius: 999;
-    -fx-background-radius: 999;
-    -fx-min-width: 86;
-    -fx-min-height: 86;
-    -fx-max-width: 86;
-    -fx-max-height: 86;
-    -fx-alignment: CENTER;
+    -fx-font-family: "Inter ExtraBold";
+    -fx-font-size: 60px;
+    -fx-text-fill: -rk-ivory;
 }
 
 .setup-title {
-    -fx-font-family: "Inter ExtraBold";
-    -fx-text-fill: -rk-ink-invert;
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 26px;
+    -fx-text-fill: -rk-rose;
 }
 
 .setup-subtitle {
@@ -102,16 +105,16 @@
 }
 
 .setup-field {
-    -fx-background-color: rgba(255, 255, 255, 0.08);
-    -fx-background-radius: 14;
-    -fx-border-radius: 14;
-    -fx-border-color: rgba(255, 255, 255, 0.18);
+    -fx-background-color: rgba(244, 239, 229, 0.08);
+    -fx-background-radius: 2;
+    -fx-border-radius: 2;
+    -fx-border-color: rgba(244, 239, 229, 0.30);
     -fx-border-width: 1;
     -fx-text-fill: -rk-ink-invert;
     -fx-font-family: "Inter SemiBold";
     -fx-prompt-text-fill: -rk-ink-invert-soft;
     -fx-highlight-fill: -rk-accent;
-    -fx-highlight-text-fill: -rk-surface-dark;
+    -fx-highlight-text-fill: -rk-espresso;
 }
 
 .setup-field:focused {
@@ -120,7 +123,7 @@
 }
 
 .setup-error {
-    -fx-text-fill: #F2A09B;
+    -fx-text-fill: -rk-rose;
     -fx-font-family: "Inter Medium";
     -fx-font-size: 14px;
 }
@@ -134,17 +137,18 @@
 
 .header-bar {
     -fx-background-color: -rk-surface-dark;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 10, 0, 0, 2);
+    -fx-border-color: transparent transparent -rk-chestnut transparent;
+    -fx-border-width: 0 0 3 0;
 }
 
 .table-badge {
-    -fx-background-color: rgba(255, 255, 255, 0.08);
-    -fx-background-radius: 999;
-    -fx-padding: 8 18 8 14;
+    -fx-padding: 4 0 4 0;
 }
 
-.brand-mark {
+.brand-name {
+    -fx-font-family: "Inter ExtraBold";
     -fx-font-size: 20px;
+    -fx-text-fill: -rk-ivory;
 }
 
 .header-title {
@@ -167,22 +171,25 @@
 
 .menu-tabs .tab-header-area .tab-header-background {
     -fx-background-color: -rk-surface;
-    -fx-effect: dropshadow(gaussian, rgba(42, 35, 29, 0.06), 4, 0, 0, 1);
+    -fx-border-color: transparent transparent -rk-border transparent;
+    -fx-border-width: 0 0 1 0;
 }
 
 .menu-tabs .headers-region .tab {
-    -fx-background-color: -rk-surface-alt;
-    -fx-background-radius: 999;
-    -fx-background-insets: 4 6 4 6;
-    -fx-padding: 11 22 11 22;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent transparent transparent transparent;
+    -fx-border-width: 0 0 3 0;
+    -fx-padding: 11 22 9 22;
 }
 
 .menu-tabs .headers-region .tab:hover {
-    -fx-background-color: derive(-rk-surface-alt, -10%);
+    -fx-border-color: transparent transparent -rk-rose transparent;
 }
 
 .menu-tabs .headers-region .tab:selected {
-    -fx-background-color: -rk-primary;
+    -fx-border-color: transparent transparent -rk-sage transparent;
 }
 
 .menu-tabs .headers-region .tab .tab-label {
@@ -192,7 +199,7 @@
 }
 
 .menu-tabs .headers-region .tab:selected .tab-label {
-    -fx-text-fill: white;
+    -fx-text-fill: -rk-chestnut;
 }
 
 .menu-tabs .tab-content-area {
@@ -212,8 +219,8 @@
 .category-heading {
     -fx-font-family: "Inter";
     -fx-font-weight: bold;
-    -fx-font-size: 24px;
-    -fx-text-fill: -rk-ink;
+    -fx-font-size: 26px;
+    -fx-text-fill: -rk-chestnut;
 }
 
 .menu-scroll, .menu-scroll > .viewport {
@@ -224,34 +231,32 @@
 
 .menu-item-card {
     -fx-background-color: -rk-surface;
-    -fx-background-radius: 16;
-    -fx-border-radius: 16;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
     -fx-border-color: -rk-border;
     -fx-border-width: 1;
-    -fx-effect: dropshadow(gaussian, rgba(42, 35, 29, 0.08), 10, 0, 0, 3);
     -fx-cursor: hand;
 }
 
 .menu-item-card:hover {
-    -fx-border-color: -rk-primary;
-    -fx-effect: dropshadow(gaussian, rgba(181, 71, 43, 0.22), 18, 0, 0, 6);
-    -fx-scale-x: 1.012;
-    -fx-scale-y: 1.012;
+    -fx-border-color: -rk-sage;
 }
 
-.menu-item-category-badge {
-    -fx-font-size: 18px;
-    -fx-background-color: -rk-surface-alt;
-    -fx-background-radius: 10;
-    -fx-padding: 4 9 4 9;
-    -fx-min-width: 32;
-    -fx-alignment: CENTER;
+.menu-item-photo {
+    -fx-background-color: derive(-rk-sage, 55%);
+    -fx-background-radius: 3 3 0 0;
+}
+
+.menu-item-photo-placeholder {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 11px;
+    -fx-text-fill: -rk-sage;
 }
 
 .menu-item-name {
     -fx-font-family: "Inter SemiBold";
     -fx-font-size: 17px;
-    -fx-text-fill: -rk-ink;
+    -fx-text-fill: -rk-chestnut;
 }
 
 .menu-item-description {
@@ -266,16 +271,16 @@
 .hint-chip {
     -fx-font-family: "Inter Medium";
     -fx-font-size: 10.5px;
-    -fx-text-fill: -rk-primary;
-    -fx-background-color: derive(-rk-primary, 88%);
-    -fx-background-radius: 999;
+    -fx-text-fill: -rk-chestnut;
+    -fx-background-color: derive(-rk-rose, 55%);
+    -fx-background-radius: 2;
     -fx-padding: 3 9 3 9;
 }
 
 .menu-item-price {
     -fx-font-family: "Inter ExtraBold";
-    -fx-font-size: 19px;
-    -fx-text-fill: -rk-primary;
+    -fx-font-size: 18px;
+    -fx-text-fill: -rk-espresso;
 }
 
 /* ---------- Buttons ---------- */
@@ -283,7 +288,7 @@
 .touch-button {
     -fx-font-family: "Inter SemiBold";
     -fx-font-size: 15px;
-    -fx-background-radius: 12;
+    -fx-background-radius: 3;
     -fx-cursor: hand;
     -fx-padding: 12 18 12 18;
     /* Padding alone puts a plain 15px-text button around 42-44px tall, right
@@ -298,7 +303,7 @@
 
 .primary-button {
     -fx-background-color: -rk-primary;
-    -fx-text-fill: white;
+    -fx-text-fill: -rk-espresso;
 }
 
 .primary-button:hover {
@@ -333,8 +338,8 @@
     -fx-text-fill: -rk-danger;
     -fx-font-family: "Inter SemiBold";
     -fx-font-size: 14px;
-    -fx-background-radius: 999;
-    -fx-border-radius: 999;
+    -fx-background-radius: 2;
+    -fx-border-radius: 2;
     -fx-border-color: -rk-border;
     -fx-border-width: 1;
     -fx-min-width: 30;
@@ -347,7 +352,7 @@
 
 .remove-button:hover {
     -fx-background-color: -rk-danger;
-    -fx-text-fill: white;
+    -fx-text-fill: -rk-ivory;
     -fx-border-color: -rk-danger;
 }
 
@@ -359,11 +364,10 @@
 
 .cart-panel {
     -fx-background-color: -rk-surface;
-    -fx-background-radius: 18;
-    -fx-border-radius: 18;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
     -fx-border-color: -rk-border;
     -fx-border-width: 1;
-    -fx-effect: dropshadow(gaussian, rgba(42, 35, 29, 0.07), 14, 0, 0, 4);
 }
 
 .cart-icon {
@@ -373,16 +377,16 @@
 .cart-title {
     -fx-font-family: "Inter";
     -fx-font-weight: bold;
-    -fx-font-size: 19px;
-    -fx-text-fill: -rk-ink;
+    -fx-font-size: 20px;
+    -fx-text-fill: -rk-chestnut;
 }
 
 .cart-count-badge {
-    -fx-background-color: -rk-primary;
-    -fx-text-fill: white;
+    -fx-background-color: -rk-rose;
+    -fx-text-fill: -rk-espresso;
     -fx-font-family: "Inter SemiBold";
     -fx-font-size: 12px;
-    -fx-background-radius: 999;
+    -fx-background-radius: 2;
     -fx-padding: 2 9 2 9;
 }
 
@@ -417,7 +421,7 @@
     -fx-text-fill: -rk-ink;
     -fx-font-family: "Inter SemiBold";
     -fx-font-size: 12px;
-    -fx-background-radius: 8;
+    -fx-background-radius: 2;
     -fx-padding: 3 7 3 7;
 }
 
@@ -435,7 +439,7 @@
 .cart-item-price {
     -fx-font-family: "Inter SemiBold";
     -fx-font-size: 13px;
-    -fx-text-fill: -rk-primary;
+    -fx-text-fill: -rk-espresso;
 }
 
 .cart-footer {
@@ -482,15 +486,14 @@
 
 .order-status-card {
     -fx-background-color: -rk-surface;
-    -fx-background-radius: 14;
-    -fx-border-radius: 14;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
     -fx-border-width: 1.5;
     -fx-border-color: -rk-border;
-    -fx-effect: dropshadow(gaussian, rgba(42, 35, 29, 0.07), 8, 0, 0, 2);
 }
 
 .status-placed {
-    -fx-border-color: derive(-rk-ink-soft, 45%);
+    -fx-border-color: -rk-border;
 }
 
 .status-preparing {
@@ -514,7 +517,7 @@
 .order-status-badge {
     -fx-font-family: "Inter SemiBold";
     -fx-font-size: 11px;
-    -fx-background-radius: 999;
+    -fx-background-radius: 2;
     -fx-padding: 4 10 4 10;
 }
 
@@ -524,18 +527,18 @@
 }
 
 .badge-preparing {
-    -fx-background-color: -rk-accent;
-    -fx-text-fill: -rk-surface-dark;
+    -fx-background-color: -rk-rose;
+    -fx-text-fill: -rk-espresso;
 }
 
 .badge-ready {
-    -fx-background-color: -rk-success;
-    -fx-text-fill: white;
+    -fx-background-color: -rk-sage;
+    -fx-text-fill: -rk-espresso;
 }
 
 .badge-served {
-    -fx-background-color: -rk-info;
-    -fx-text-fill: white;
+    -fx-background-color: -rk-chestnut;
+    -fx-text-fill: -rk-ivory;
 }
 
 .order-status-items {
@@ -584,13 +587,12 @@
 
 .step-circle-current {
     -fx-background-color: -rk-accent;
-    -fx-text-fill: -rk-surface-dark;
-    -fx-effect: dropshadow(gaussian, rgba(217, 154, 43, 0.55), 7, 0, 0, 0);
+    -fx-text-fill: -rk-espresso;
 }
 
 .step-circle-done {
-    -fx-background-color: -rk-success;
-    -fx-text-fill: white;
+    -fx-background-color: -rk-sage;
+    -fx-text-fill: -rk-espresso;
 }
 
 .step-label {
@@ -607,7 +609,7 @@
 }
 
 .step-label-done {
-    -fx-text-fill: -rk-success;
+    -fx-text-fill: -rk-chestnut;
 }
 
 .step-connector {
@@ -630,7 +632,7 @@
     -fx-font-size: 13px;
     -fx-padding: 10;
     -fx-background-color: derive(-rk-danger, 88%);
-    -fx-background-radius: 10;
+    -fx-background-radius: 2;
 }
 
 /* ---------- Customize dialog and alerts ---------- */
@@ -670,27 +672,27 @@
 }
 
 .dialog-pane .combo-box {
-    -fx-background-radius: 10;
-    -fx-border-radius: 10;
+    -fx-background-radius: 2;
+    -fx-border-radius: 2;
     -fx-border-color: -rk-border;
     -fx-border-width: 1;
     -fx-padding: 2;
 }
 
 .dialog-pane .spinner {
-    -fx-background-radius: 10;
+    -fx-background-radius: 2;
 }
 
 .dialog-pane .text-area {
-    -fx-background-radius: 10;
-    -fx-border-radius: 10;
+    -fx-background-radius: 2;
+    -fx-border-radius: 2;
     -fx-border-color: -rk-border;
     -fx-border-width: 1;
 }
 
 .dialog-pane .text-area .content {
     -fx-background-color: -rk-surface;
-    -fx-background-radius: 10;
+    -fx-background-radius: 2;
 }
 
 .dialog-pane .check-box {
@@ -698,7 +700,7 @@
 }
 
 .dialog-pane .button {
-    -fx-background-radius: 10;
+    -fx-background-radius: 2;
     -fx-font-family: "Inter SemiBold";
     -fx-padding: 10 20 10 20;
     -fx-cursor: hand;
@@ -712,7 +714,7 @@
 
 .dialog-pane .button:default {
     -fx-background-color: -rk-primary;
-    -fx-text-fill: white;
+    -fx-text-fill: -rk-espresso;
 }
 
 .dialog-pane .button:default:hover {
@@ -741,4 +743,26 @@
 .scroll-bar .increment-button, .scroll-bar .decrement-button {
     -fx-background-color: transparent;
     -fx-padding: 0;
+}
+
+/* ---------- Editorial touches ---------- */
+/* Display text (restaurant name, section headings, dish names) uses a serif
+   face. Georgia ships with Windows and macOS; if it is missing the system
+   serif is used. Body text stays Inter. */
+
+.brand-name, .setup-logo, .category-heading, .menu-item-name, .cart-title {
+    -fx-font-family: "Georgia", "Times New Roman", serif;
+}
+
+.dotted-rule {
+    -fx-border-color: -rk-rose;
+    -fx-border-style: segments(1, 4);
+    -fx-border-width: 1 0 0 0;
+    -fx-min-height: 1;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+}
+
+.cart-list .list-cell {
+    -fx-border-style: segments(1, 4);
 }

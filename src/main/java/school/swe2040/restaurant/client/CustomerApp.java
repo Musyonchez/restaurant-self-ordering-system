@@ -15,8 +15,7 @@ import java.io.IOException;
 /**
  * Entry point for the customer tablet app. Shows the table-number setup
  * screen first, then connects to the server and switches to the ordering
- * screen for that table. Starts windowed (press F11 to simulate the
- * permanently mounted, full-screen tablet the brief describes).
+ * screen for that table. Starts windowed (F11 toggles it).
  */
 public final class CustomerApp extends Application {
 
@@ -41,9 +40,12 @@ public final class CustomerApp extends Application {
             }
         });
 
-        stage.setTitle("Table Ordering");
+        stage.setTitle("Miale House");
         stage.setScene(scene);
         stage.setFullScreenExitHint("");
+        // Opens full screen like a mounted table tablet. Esc leaves full screen
+        // (JavaFX's default) and F11 toggles it back on.
+        stage.setFullScreen(true);
         stage.show();
     }
 

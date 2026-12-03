@@ -21,19 +21,21 @@ final class OrderItemFormatter {
     private OrderItemFormatter() {
     }
 
-    /** A single Unicode glyph used as a lightweight, dependency-free icon for a menu category. */
-    static String categoryIcon(MenuCategory category) {
+    /** Customer-facing section name for a menu category (used for tabs and headings). */
+    static String categoryName(MenuCategory category) {
         switch (category) {
             case STARTER:
-                return "🥗"; // salad
+                return "Starters";
             case MAIN:
-                return "🍽"; // fork, knife and plate
-            case DRINK:
-                return "🥤"; // cup with straw
+                return "Main Courses";
+            case SIDE:
+                return "Sides";
             case DESSERT:
-                return "🍰"; // cake slice
+                return "Desserts";
+            case DRINK:
+                return "Drinks";
             default:
-                return "•";
+                return capitalize(category.name());
         }
     }
 
@@ -71,14 +73,14 @@ final class OrderItemFormatter {
         }
     }
 
-    /** One chili pepper glyph per spice level: mild is one, extra hot is four. */
+    /** One filled dot per spice level: mild is one, extra hot is four. */
     static String spiceIcon(SpiceLevel level) {
         if (level == null) {
             return "";
         }
         StringBuilder icon = new StringBuilder();
         for (int i = 0; i <= level.ordinal(); i++) {
-            icon.append("🌶"); // hot pepper
+            icon.append("●");
         }
         return icon.toString();
     }

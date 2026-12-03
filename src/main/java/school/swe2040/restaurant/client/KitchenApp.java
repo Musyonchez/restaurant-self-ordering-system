@@ -42,7 +42,7 @@ public final class KitchenApp extends Application {
             }
         });
 
-        stage.setTitle("Kitchen Display");
+        stage.setTitle("Miale House - Kitchen");
         stage.setScene(scene);
         stage.setFullScreenExitHint("");
         stage.show();

@@ -7,6 +7,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import school.swe2040.restaurant.models.Money;
 import school.swe2040.restaurant.models.Order;
 import school.swe2040.restaurant.models.OrderItem;
 import school.swe2040.restaurant.models.OrderStatus;
@@ -64,7 +65,7 @@ public final class OrderStatusCard extends VBox {
             }
         }
 
-        Label totalLabel = new Label(String.format("Total: $%.2f", order.getTotal()));
+        Label totalLabel = new Label("Total: " + Money.format(order.getTotal()));
         totalLabel.getStyleClass().add("order-status-total");
 
         HBox stepperRow = buildStepperRow();
@@ -112,7 +113,7 @@ public final class OrderStatusCard extends VBox {
 
         statusBadge.getStyleClass().removeIf(styleClass -> styleClass.startsWith("badge-"));
         statusBadge.getStyleClass().add("badge-" + order.getStatus().name().toLowerCase());
-        statusBadge.setText(statusIcon(order.getStatus()) + " " + order.getStatus().displayLabel());
+        statusBadge.setText(order.getStatus().displayLabel());
 
         int current = order.getStatus().ordinal();
         for (int i = 0; i < stepCircles.size(); i++) {
@@ -153,21 +154,6 @@ public final class OrderStatusCard extends VBox {
                 return "Served";
             default:
                 return status.name();
-        }
-    }
-
-    private static String statusIcon(OrderStatus status) {
-        switch (status) {
-            case PLACED:
-                return "📥";
-            case PREPARING:
-                return "🍳";
-            case READY:
-                return "🔔";
-            case SERVED:
-                return "✅";
-            default:
-                return "";
         }
     }
 }

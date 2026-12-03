@@ -9,6 +9,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
+import school.swe2040.restaurant.models.Money;
 import school.swe2040.restaurant.models.Order;
 import school.swe2040.restaurant.models.OrderItem;
 import school.swe2040.restaurant.models.OrderStatus;
@@ -91,7 +92,7 @@ public final class OrderCard extends VBox {
         HBox totalRow = new HBox(10);
         totalRow.getStyleClass().add("order-card-footer");
 
-        Label totalLabel = new Label(String.format("$%.2f", order.getTotal()));
+        Label totalLabel = new Label(Money.format(order.getTotal()));
         totalLabel.getStyleClass().add("order-card-total");
 
         Region spacer = new Region();
