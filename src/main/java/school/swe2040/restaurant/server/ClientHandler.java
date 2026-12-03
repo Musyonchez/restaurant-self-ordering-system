@@ -1,14 +1,19 @@
 package school.swe2040.restaurant.server;
 
 import school.swe2040.restaurant.models.Order;
+import school.swe2040.restaurant.protocol.CallWaitressMessage;
+import school.swe2040.restaurant.protocol.ClearWaitressCallMessage;
 import school.swe2040.restaurant.protocol.ClientRole;
+import school.swe2040.restaurant.protocol.EditOrderMessage;
 import school.swe2040.restaurant.protocol.HandshakeMessage;
 import school.swe2040.restaurant.protocol.Message;
 import school.swe2040.restaurant.protocol.OrderCreatedEvent;
 import school.swe2040.restaurant.protocol.OrderSnapshotMessage;
 import school.swe2040.restaurant.protocol.OrderStatusChangedEvent;
 import school.swe2040.restaurant.protocol.PlaceOrderMessage;
+import school.swe2040.restaurant.protocol.SubmitFeedbackMessage;
 import school.swe2040.restaurant.protocol.UpdateStatusMessage;
+import school.swe2040.restaurant.protocol.WaitressCallEvent;
 
 import java.io.EOFException;
 import java.io.IOException;
@@ -119,6 +124,14 @@ public final class ClientHandler extends Thread {
             handlePlaceOrder((PlaceOrderMessage) message);
         } else if (message instanceof UpdateStatusMessage) {
             handleUpdateStatus((UpdateStatusMessage) message);
+        } else if (message instanceof EditOrderMessage) {
+            handleEditOrder((EditOrderMessage) message);
+        } else if (message instanceof SubmitFeedbackMessage) {
+            handleSubmitFeedback((SubmitFeedbackMessage) message);
+        } else if (message instanceof CallWaitressMessage) {
+            handleCallWaitress((CallWaitressMessage) message);
+        } else if (message instanceof ClearWaitressCallMessage) {
+            handleClearWaitressCall((ClearWaitressCallMessage) message);
         } else {
             System.err.println("Unexpected message type from " + describeConnection() + ": " + message);
         }
@@ -150,6 +163,48 @@ public final class ClientHandler extends Thread {
                 });
     }
 
+    /**
+     * An edit is only valid while the order is still {@code PLACED};
+     * {@link school.swe2040.restaurant.server.OrderManager#editOrder} is
+     * the sole authority on that, same pattern as {@link #handlePlaceOrder}:
+     * the real UI already hides the Edit button once that's no longer
+     * true, so a rejected edit here only means a client not playing by the
+     * rules (or a last-second race with the kitchen), and is logged and
+     * dropped rather than answered with a dedicated rejection message.
+     */
+    private void handleEditOrder(EditOrderMessage editOrderMessage) {
+        Optional<Order> updated = orderManager.editOrder(
+                editOrderMessage.getOrderId(), editOrderMessage.getNewItems());
+        if (!updated.isPresent()) {
+            System.err.println("Rejected edit from " + describeConnection() + " for order "
+                    + editOrderMessage.getOrderId());
+            return;
+        }
+        registry.broadcastToKitchens(new OrderStatusChangedEvent(updated.get()));
+        registry.sendToTable(updated.get().getTableNumber(), new OrderStatusChangedEvent(updated.get()));
+    }
+
+    private void handleSubmitFeedback(SubmitFeedbackMessage submitFeedbackMessage) {
+        orderManager.submitFeedback(submitFeedbackMessage.getOrderId(), submitFeedbackMessage.getStars(),
+                        submitFeedbackMessage.getComment())
+                .ifPresent(updated ->
+                        registry.sendToTable(updated.getTableNumber(), new OrderStatusChangedEvent(updated)));
+    }
+
+    private void handleCallWaitress(CallWaitressMessage callWaitressMessage) {
+        int table = callWaitressMessage.getTableNumber();
+        if (orderManager.callWaitress(table)) {
+            registry.broadcastToKitchens(new WaitressCallEvent(table, true));
+        }
+    }
+
+    private void handleClearWaitressCall(ClearWaitressCallMessage clearWaitressCallMessage) {
+        int table = clearWaitressCallMessage.getTableNumber();
+        if (orderManager.clearWaitressCall(table)) {
+            registry.broadcastToKitchens(new WaitressCallEvent(table, false));
+        }
+    }
+
     /** Sends a message to this client. Safe to call concurrently from any thread. */
     public synchronized void send(Message message) {
         try {
@@ -165,6 +220,12 @@ public final class ClientHandler extends Thread {
             registry.unregisterKitchen(this);
         } else if (role == ClientRole.CUSTOMER) {
             registry.unregisterCustomer(tableNumber, this);
+            // A table that disconnects (closes the app, or leaves the table
+            // deliberately) should not leave a stale "needs attention"
+            // banner on the kitchen board forever.
+            if (orderManager.clearWaitressCall(tableNumber)) {
+                registry.broadcastToKitchens(new WaitressCallEvent(tableNumber, false));
+            }
         }
         try {
             socket.close();

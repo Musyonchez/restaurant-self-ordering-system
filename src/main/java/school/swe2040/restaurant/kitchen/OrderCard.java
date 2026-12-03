@@ -13,6 +13,7 @@ import school.swe2040.restaurant.models.Money;
 import school.swe2040.restaurant.models.Order;
 import school.swe2040.restaurant.models.OrderItem;
 import school.swe2040.restaurant.models.OrderStatus;
+import school.swe2040.restaurant.models.PrepTimeEstimator;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -68,6 +69,11 @@ public final class OrderCard extends VBox {
 
         header.setAlignment(Pos.CENTER_LEFT);
         header.getChildren().addAll(dot, tableLabel, spacer, timerLabel);
+        if (order.getStatus() != OrderStatus.SERVED) {
+            Label etaLabel = new Label("ETA " + PrepTimeEstimator.remainingMinutes(order) + "m");
+            etaLabel.getStyleClass().add("order-card-eta");
+            header.getChildren().add(etaLabel);
+        }
         return header;
     }
 

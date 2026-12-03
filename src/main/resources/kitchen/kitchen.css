@@ -93,6 +93,27 @@
 }
 
 /* ---------------------------------------------------------------------- */
+/* Waitress calls bar                                                     */
+/* ---------------------------------------------------------------------- */
+
+.waitress-calls-bar {
+    -fx-background-color: -bg-panel;
+}
+
+.waitress-call-chip {
+    -fx-font-family: "ManropeBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: -text-primary;
+    -fx-background-color: -status-placed;
+    -fx-background-radius: 3;
+    -fx-padding: 8 14 8 14;
+}
+
+.waitress-call-chip:hover {
+    -fx-background-color: derive(-status-placed, 12%);
+}
+
+/* ---------------------------------------------------------------------- */
 /* Header bar                                                             */
 /* ---------------------------------------------------------------------- */
 
@@ -304,6 +325,13 @@
 .order-card-timer.timer-critical {
     -fx-text-fill: -age-critical;
     -fx-font-family: "JetBrainsMonoBold";
+}
+
+.order-card-eta {
+    -fx-font-family: "JetBrainsMonoMedium";
+    -fx-font-size: 11px;
+    -fx-text-fill: -text-muted;
+    -fx-padding: 0 0 0 8;
 }
 
 .order-card-divider {

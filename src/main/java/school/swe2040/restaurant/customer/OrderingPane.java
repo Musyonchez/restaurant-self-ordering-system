@@ -6,6 +6,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -47,16 +48,22 @@ public final class OrderingPane extends BorderPane {
 
     private final ServerConnection connection;
     private final int tableNumber;
+    private final Runnable onLeaveTable;
     private final ObservableList<OrderItem> cartItems = FXCollections.observableArrayList();
     private final Map<String, OrderStatusCard> statusCardsByOrderId = new LinkedHashMap<>();
     private final HBox myOrdersBox = new HBox(12);
     private final Label emptyOrdersHint = new Label("Your placed orders will appear here once submitted.");
     private final Label totalLabel = new Label(Money.format(0));
     private final Label cartCountBadge = new Label("0");
+    private final Button placeOrderButton = new Button("Place Order");
 
-    public OrderingPane(ServerConnection connection, int tableNumber) {
+    /** Non-null while editing an already-placed order instead of starting a new one. */
+    private String editingOrderId;
+
+    public OrderingPane(ServerConnection connection, int tableNumber, Runnable onLeaveTable) {
         this.connection = connection;
         this.tableNumber = tableNumber;
+        this.onLeaveTable = onLeaveTable;
         getStyleClass().add("ordering-pane");
 
         setTop(buildHeader());
@@ -89,8 +96,29 @@ public final class OrderingPane extends BorderPane {
         Label hint = new Label("Select a dish to customise it and add it to your order");
         hint.getStyleClass().add("header-hint");
 
-        header.getChildren().addAll(tableBadge, spacer, hint);
+        Button callWaitressButton = new Button("Call Waitress");
+        callWaitressButton.getStyleClass().add("secondary-button");
+        callWaitressButton.setOnAction(event -> connection.callWaitress(tableNumber));
+
+        Button leaveTableButton = new Button("Leave Table");
+        leaveTableButton.getStyleClass().add("secondary-button");
+        leaveTableButton.setOnAction(event -> confirmLeaveTable());
+
+        header.getChildren().addAll(tableBadge, spacer, hint, callWaitressButton, leaveTableButton);
         return header;
+    }
+
+    private void confirmLeaveTable() {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Leave Table");
+        alert.setHeaderText("Leave table " + tableNumber + "?");
+        alert.setContentText("This ends your session here. Start a new table number to order again.");
+        alert.getDialogPane().getStylesheets().add(
+                getClass().getResource("/customer/customer.css").toExternalForm());
+        if (getScene() != null) {
+            alert.initOwner(getScene().getWindow());
+        }
+        alert.showAndWait().filter(button -> button == ButtonType.OK).ifPresent(button -> onLeaveTable.run());
     }
 
     private HBox buildMainArea() {
@@ -190,7 +218,6 @@ public final class OrderingPane extends BorderPane {
         HBox totalRow = new HBox(totalCaption, totalSpacer, totalLabel);
         totalRow.setAlignment(Pos.CENTER_LEFT);
 
-        Button placeOrderButton = new Button("Place Order");
         placeOrderButton.getStyleClass().addAll("primary-button", "touch-button");
         placeOrderButton.setMaxWidth(Double.MAX_VALUE);
         placeOrderButton.setMinHeight(64);
@@ -236,17 +263,38 @@ public final class OrderingPane extends BorderPane {
     }
 
     private void placeOrder() {
-        Order order = new Order(UUID.randomUUID().toString(), tableNumber,
-                new ArrayList<>(cartItems), OrderStatus.PLACED, Instant.now());
-        boolean sent = connection.placeOrder(order);
+        boolean sent = editingOrderId != null
+                ? connection.editOrder(editingOrderId, new ArrayList<>(cartItems))
+                : connection.placeOrder(new Order(UUID.randomUUID().toString(), tableNumber,
+                        new ArrayList<>(cartItems), OrderStatus.PLACED, Instant.now()));
         if (sent) {
             cartItems.clear();
+            stopEditing();
         } else {
             // Deliberately not clearing the cart: the order never reached
             // the server, so losing it here would mean the customer thinks
             // they ordered while the kitchen never heard about it at all.
             showPlaceOrderError();
         }
+    }
+
+    /**
+     * Called when the customer taps "Edit Order" on one of their placed
+     * orders (only shown while it's still editable; see
+     * {@link OrderStatusCard}). Loads that order's items into the cart so
+     * they can be changed, and switches the cart footer into "editing"
+     * mode: the same Place Order button now saves changes to this order
+     * instead of starting a new one.
+     */
+    private void startEditing(Order order) {
+        editingOrderId = order.getId();
+        cartItems.setAll(order.getItems());
+        placeOrderButton.setText("Save Changes");
+    }
+
+    private void stopEditing() {
+        editingOrderId = null;
+        placeOrderButton.setText("Place Order");
     }
 
     private void showPlaceOrderError() {
@@ -270,7 +318,9 @@ public final class OrderingPane extends BorderPane {
         myOrdersBox.getChildren().remove(emptyOrdersHint);
         OrderStatusCard card = statusCardsByOrderId.get(order.getId());
         if (card == null) {
-            card = new OrderStatusCard(order);
+            String orderId = order.getId();
+            card = new OrderStatusCard(order, this::startEditing,
+                    (stars, comment) -> connection.submitFeedback(orderId, stars, comment));
             statusCardsByOrderId.put(order.getId(), card);
             myOrdersBox.getChildren().add(0, card);
         } else {

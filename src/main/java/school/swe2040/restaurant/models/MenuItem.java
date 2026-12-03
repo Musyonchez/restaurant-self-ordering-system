@@ -15,6 +15,10 @@ import java.util.Objects;
  * apply to this item, and {@code availableAddOns} lists the add-ons this
  * item offers (an empty list means none). A free-text note is always allowed
  * on any item.
+ *
+ * <p>{@code allergens} and {@code ingredients} are shown to the customer
+ * before ordering (an empty {@code allergens} list means none of the
+ * tracked allergens apply, not that the dish wasn't checked).
  */
 public final class MenuItem implements Serializable {
 
@@ -30,10 +34,12 @@ public final class MenuItem implements Serializable {
     private final boolean sizeCustomizable;
     private final boolean spiceCustomizable;
     private final List<String> availableAddOns;
+    private final List<String> allergens;
+    private final List<String> ingredients;
 
     public MenuItem(String id, String name, String description, MenuCategory category,
                      double basePrice, boolean sizeCustomizable, boolean spiceCustomizable,
-                     List<String> availableAddOns) {
+                     List<String> availableAddOns, List<String> allergens, List<String> ingredients) {
         this.id = Objects.requireNonNull(id, "id");
         this.name = Objects.requireNonNull(name, "name");
         this.description = Objects.requireNonNull(description, "description");
@@ -43,6 +49,18 @@ public final class MenuItem implements Serializable {
         this.spiceCustomizable = spiceCustomizable;
         this.availableAddOns = Collections.unmodifiableList(
                 Objects.requireNonNull(availableAddOns, "availableAddOns"));
+        this.allergens = Collections.unmodifiableList(
+                Objects.requireNonNull(allergens, "allergens"));
+        this.ingredients = Collections.unmodifiableList(
+                Objects.requireNonNull(ingredients, "ingredients"));
+    }
+
+    /** Convenience constructor for call sites (mainly tests) that don't care about allergens/ingredients. */
+    public MenuItem(String id, String name, String description, MenuCategory category,
+                     double basePrice, boolean sizeCustomizable, boolean spiceCustomizable,
+                     List<String> availableAddOns) {
+        this(id, name, description, category, basePrice, sizeCustomizable, spiceCustomizable,
+                availableAddOns, Collections.emptyList(), Collections.emptyList());
     }
 
     public String getId() {
@@ -75,6 +93,14 @@ public final class MenuItem implements Serializable {
 
     public List<String> getAvailableAddOns() {
         return availableAddOns;
+    }
+
+    public List<String> getAllergens() {
+        return allergens;
+    }
+
+    public List<String> getIngredients() {
+        return ingredients;
     }
 
     @Override

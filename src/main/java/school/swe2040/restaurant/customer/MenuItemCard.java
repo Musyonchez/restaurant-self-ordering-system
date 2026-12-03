@@ -74,7 +74,14 @@ public final class MenuItemCard extends VBox {
             dialog.promptForOrderItem().ifPresent(onAddToCart);
         });
 
-        VBox body = new VBox(8, nameLabel, descriptionLabel, hintsRow, spacer, priceLabel, addButton);
+        VBox body = new VBox(8, nameLabel, descriptionLabel);
+        if (!menuItem.getAllergens().isEmpty()) {
+            Label allergensLabel = new Label("Contains: " + String.join(", ", menuItem.getAllergens()));
+            allergensLabel.getStyleClass().add("menu-item-allergens");
+            allergensLabel.setWrapText(true);
+            body.getChildren().add(allergensLabel);
+        }
+        body.getChildren().addAll(hintsRow, spacer, priceLabel, addButton);
         body.setPadding(new Insets(14, 16, 16, 16));
         VBox.setVgrow(body, Priority.ALWAYS);
 

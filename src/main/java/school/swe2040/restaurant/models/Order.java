@@ -25,13 +25,22 @@ public final class Order implements Serializable {
     private final List<OrderItem> items;
     private final OrderStatus status;
     private final Instant placedAt;
+    private final Integer ratingStars;
+    private final String feedbackComment;
 
     public Order(String id, int tableNumber, List<OrderItem> items, OrderStatus status, Instant placedAt) {
+        this(id, tableNumber, items, status, placedAt, null, null);
+    }
+
+    private Order(String id, int tableNumber, List<OrderItem> items, OrderStatus status, Instant placedAt,
+                  Integer ratingStars, String feedbackComment) {
         this.id = Objects.requireNonNull(id, "id");
         this.tableNumber = tableNumber;
         this.items = Collections.unmodifiableList(Objects.requireNonNull(items, "items"));
         this.status = Objects.requireNonNull(status, "status");
         this.placedAt = Objects.requireNonNull(placedAt, "placedAt");
+        this.ratingStars = ratingStars;
+        this.feedbackComment = feedbackComment;
     }
 
     /** Convenience factory for a brand-new order: always starts at {@code PLACED}. */
@@ -41,7 +50,17 @@ public final class Order implements Serializable {
 
     /** Returns a copy of this order with its status changed to {@code newStatus}. */
     public Order withStatus(OrderStatus newStatus) {
-        return new Order(id, tableNumber, items, newStatus, placedAt);
+        return new Order(id, tableNumber, items, newStatus, placedAt, ratingStars, feedbackComment);
+    }
+
+    /** Returns a copy of this order with its line items replaced by {@code newItems}. */
+    public Order withItems(List<OrderItem> newItems) {
+        return new Order(id, tableNumber, newItems, status, placedAt, ratingStars, feedbackComment);
+    }
+
+    /** Returns a copy of this order with a customer rating/feedback attached. */
+    public Order withFeedback(int ratingStars, String feedbackComment) {
+        return new Order(id, tableNumber, items, status, placedAt, ratingStars, feedbackComment);
     }
 
     public String getId() {
@@ -62,6 +81,20 @@ public final class Order implements Serializable {
 
     public Instant getPlacedAt() {
         return placedAt;
+    }
+
+    /** The customer's star rating (1-5), or {@code null} if no feedback has been submitted yet. */
+    public Integer getRatingStars() {
+        return ratingStars;
+    }
+
+    /** The customer's free-text feedback, or {@code null} if none was given. */
+    public String getFeedbackComment() {
+        return feedbackComment;
+    }
+
+    public boolean hasFeedback() {
+        return ratingStars != null;
     }
 
     public double getTotal() {

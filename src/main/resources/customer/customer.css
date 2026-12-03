@@ -268,6 +268,12 @@
     -fx-padding: 2 0 0 0;
 }
 
+.menu-item-allergens {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 10.5px;
+    -fx-text-fill: -rk-danger;
+}
+
 .hint-chip {
     -fx-font-family: "Inter Medium";
     -fx-font-size: 10.5px;
@@ -562,6 +568,53 @@
     -fx-text-fill: -rk-ink;
 }
 
+.order-status-eta {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -rk-ink-soft;
+}
+
+.edit-order-button {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 11.5px;
+    -fx-background-color: transparent;
+    -fx-border-color: -rk-border;
+    -fx-border-radius: 2;
+    -fx-background-radius: 2;
+    -fx-text-fill: -rk-ink;
+    -fx-padding: 6 10 6 10;
+}
+
+.edit-order-button:hover {
+    -fx-background-color: derive(-rk-rose, 55%);
+}
+
+.feedback-section {
+    -fx-padding: 6 0 0 0;
+}
+
+.feedback-prompt {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -rk-ink;
+}
+
+.star-toggle {
+    -fx-font-size: 16px;
+    -fx-background-color: transparent;
+    -fx-text-fill: derive(-rk-ink-soft, 40%);
+    -fx-padding: 2 4 2 4;
+}
+
+.star-toggle:selected {
+    -fx-text-fill: -rk-rose;
+}
+
+.feedback-thanks {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -rk-success;
+}
+
 /* Status stepper: circles connected by a bar, the clearest way to show
    progress through PLACED, PREPARING, READY and SERVED at a glance. */
 
@@ -669,6 +722,17 @@
     -fx-font-size: 13px;
     -fx-text-fill: -rk-ink;
     -fx-padding: 6 0 0 0;
+}
+
+.ingredients-line {
+    -fx-font-size: 12px;
+    -fx-text-fill: -rk-ink-soft;
+}
+
+.allergens-line {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -rk-danger;
 }
 
 .dialog-pane .combo-box {

@@ -55,6 +55,20 @@ public final class CustomizeDialog extends Dialog<OrderItem> {
         description.setWrapText(true);
         content.getChildren().add(description);
 
+        if (!menuItem.getIngredients().isEmpty()) {
+            Label ingredientsLine = new Label("Ingredients: " + String.join(", ", menuItem.getIngredients()));
+            ingredientsLine.getStyleClass().add("ingredients-line");
+            ingredientsLine.setWrapText(true);
+            content.getChildren().add(ingredientsLine);
+        }
+
+        if (!menuItem.getAllergens().isEmpty()) {
+            Label allergensLine = new Label("Allergens: " + String.join(", ", menuItem.getAllergens()));
+            allergensLine.getStyleClass().add("allergens-line");
+            allergensLine.setWrapText(true);
+            content.getChildren().add(allergensLine);
+        }
+
         ComboBox<Size> sizeBox = new ComboBox<>();
         if (menuItem.isSizeCustomizable()) {
             sizeBox.getItems().addAll(Size.values());

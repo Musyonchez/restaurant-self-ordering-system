@@ -153,4 +153,84 @@ class OrderManagerTest {
 
         assertEquals(2, all.size());
     }
+
+    @Test
+    void editingAPlacedOrderReplacesItsItems() {
+        OrderManager manager = new OrderManager();
+        Order order = manager.placeOrder(6, onePilau()).orElseThrow();
+        MenuItem samosa = MenuCatalog.findById("starter-samosa").orElseThrow();
+        List<OrderItem> newItems = Collections.singletonList(
+                new OrderItem(samosa, 2, null, null, Collections.emptyList(), ""));
+
+        Optional<Order> edited = manager.editOrder(order.getId(), newItems);
+
+        assertTrue(edited.isPresent());
+        assertEquals(1, edited.get().getItems().size());
+        assertEquals("starter-samosa", edited.get().getItems().get(0).getMenuItem().getId());
+    }
+
+    @Test
+    void editingAnOrderThatIsNoLongerPlacedIsRejected() {
+        OrderManager manager = new OrderManager();
+        Order order = manager.placeOrder(7, onePilau()).orElseThrow();
+        manager.advanceStatus(order.getId(), OrderStatus.PREPARING);
+
+        Optional<Order> edited = manager.editOrder(order.getId(), onePilau());
+
+        assertFalse(edited.isPresent());
+    }
+
+    @Test
+    void editingWithNoItemsIsRejected() {
+        OrderManager manager = new OrderManager();
+        Order order = manager.placeOrder(8, onePilau()).orElseThrow();
+
+        Optional<Order> edited = manager.editOrder(order.getId(), Collections.emptyList());
+
+        assertFalse(edited.isPresent());
+        assertEquals(1, manager.findById(order.getId()).orElseThrow().getItems().size());
+    }
+
+    @Test
+    void feedbackIsOnlyAcceptedOnceAnOrderIsServed() {
+        OrderManager manager = new OrderManager();
+        Order order = manager.placeOrder(9, onePilau()).orElseThrow();
+
+        assertFalse(manager.submitFeedback(order.getId(), 5, "Great!").isPresent());
+
+        manager.advanceStatus(order.getId(), OrderStatus.PREPARING);
+        manager.advanceStatus(order.getId(), OrderStatus.READY);
+        manager.advanceStatus(order.getId(), OrderStatus.SERVED);
+
+        Optional<Order> fedBack = manager.submitFeedback(order.getId(), 5, "Great!");
+        assertTrue(fedBack.isPresent());
+        assertEquals(5, fedBack.get().getRatingStars());
+        assertEquals("Great!", fedBack.get().getFeedbackComment());
+    }
+
+    @Test
+    void feedbackCannotBeSubmittedTwice() {
+        OrderManager manager = new OrderManager();
+        Order order = manager.placeOrder(10, onePilau()).orElseThrow();
+        manager.advanceStatus(order.getId(), OrderStatus.PREPARING);
+        manager.advanceStatus(order.getId(), OrderStatus.READY);
+        manager.advanceStatus(order.getId(), OrderStatus.SERVED);
+        manager.submitFeedback(order.getId(), 5, "Great!");
+
+        Optional<Order> second = manager.submitFeedback(order.getId(), 1, "Changed my mind");
+
+        assertFalse(second.isPresent());
+        assertEquals(5, manager.findById(order.getId()).orElseThrow().getRatingStars());
+    }
+
+    @Test
+    void waitressCallActivatesOnlyOnceUntilCleared() {
+        OrderManager manager = new OrderManager();
+
+        assertTrue(manager.callWaitress(4));
+        assertFalse(manager.callWaitress(4));
+        assertTrue(manager.clearWaitressCall(4));
+        assertFalse(manager.clearWaitressCall(4));
+        assertTrue(manager.callWaitress(4));
+    }
 }

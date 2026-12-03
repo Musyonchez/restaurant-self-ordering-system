@@ -92,8 +92,22 @@ public final class CustomerApp extends Application {
 
     private void onConnected(ServerConnection newConnection, int tableNumber) {
         this.connection = newConnection;
-        OrderingPane orderingPane = new OrderingPane(newConnection, tableNumber);
+        OrderingPane orderingPane = new OrderingPane(newConnection, tableNumber, this::leaveTable);
         root.getChildren().setAll(orderingPane);
+    }
+
+    /**
+     * Called when the customer taps "Leave Table": closes this session's
+     * connection (which also frees the table number on the server, the
+     * same way any other disconnect does) and returns to the table-number
+     * screen, ready for the next customer to use this same device.
+     */
+    private void leaveTable() {
+        if (connection != null) {
+            connection.close();
+            connection = null;
+        }
+        showTableSetup();
     }
 
     private void onConnectFailed(IOException error, int tableNumber) {

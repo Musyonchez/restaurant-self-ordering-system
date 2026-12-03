@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class OrderManager {
 
     private final Map<String, Order> orders = new ConcurrentHashMap<>();
+    private final Set<Integer> activeWaitressCalls = ConcurrentHashMap.newKeySet();
 
     /**
      * Creates and stores a new order for {@code tableNumber}, starting in
@@ -88,5 +90,78 @@ public final class OrderManager {
         List<Order> snapshot = new ArrayList<>(orders.values());
         snapshot.sort(Comparator.comparing(Order::getPlacedAt));
         return snapshot;
+    }
+
+    /**
+     * Replaces the items on {@code orderId} with {@code newItems}, but only
+     * while the order is still {@code PLACED}: once the kitchen has started
+     * on it, the order is locked. Mirrors {@link #advanceStatus} in using
+     * {@code computeIfPresent} so the check-and-replace is atomic under
+     * concurrent access.
+     *
+     * @return the updated order if the edit was applied, otherwise empty
+     *         (unknown order id, empty item list, or the order is no
+     *         longer {@code PLACED})
+     */
+    public Optional<Order> editOrder(String orderId, List<OrderItem> newItems) {
+        if (newItems.isEmpty()) {
+            return Optional.empty();
+        }
+        boolean[] applied = {false};
+        Order result = orders.computeIfPresent(orderId, (id, existing) -> {
+            if (existing.getStatus() == OrderStatus.PLACED) {
+                applied[0] = true;
+                return existing.withItems(newItems);
+            }
+            return existing;
+        });
+        if (applied[0]) {
+            return Optional.of(result);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Records a star rating and optional comment for {@code orderId}, but
+     * only once it has reached the terminal {@code SERVED} status, and only
+     * the first time (a second attempt does not overwrite the first).
+     *
+     * @return the updated order if the feedback was recorded, otherwise
+     *         empty (unknown order id, not yet served, or feedback was
+     *         already recorded for it)
+     */
+    public Optional<Order> submitFeedback(String orderId, int stars, String comment) {
+        boolean[] applied = {false};
+        Order result = orders.computeIfPresent(orderId, (id, existing) -> {
+            if (existing.getStatus() == OrderStatus.SERVED && !existing.hasFeedback()) {
+                applied[0] = true;
+                return existing.withFeedback(stars, comment);
+            }
+            return existing;
+        });
+        if (applied[0]) {
+            return Optional.of(result);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Activates a standing "call waitress" request for {@code tableNumber}.
+     *
+     * @return whether this call actually activated it (false if it was
+     *         already active, so the caller knows not to re-broadcast)
+     */
+    public boolean callWaitress(int tableNumber) {
+        return activeWaitressCalls.add(tableNumber);
+    }
+
+    /**
+     * Clears the standing "call waitress" request for {@code tableNumber},
+     * if any.
+     *
+     * @return whether a request was actually active and is now cleared
+     */
+    public boolean clearWaitressCall(int tableNumber) {
+        return activeWaitressCalls.remove(tableNumber);
     }
 }

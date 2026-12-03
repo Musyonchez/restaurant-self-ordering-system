@@ -5,9 +5,11 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -49,6 +51,8 @@ public final class BoardPane extends BorderPane {
     private final Map<String, Order> ordersById = new LinkedHashMap<>();
     private final Map<OrderStatus, VBox> columnContents = new LinkedHashMap<>();
     private final Map<OrderStatus, Label> columnCounts = new LinkedHashMap<>();
+    private final Map<Integer, Button> waitressCallChips = new LinkedHashMap<>();
+    private final FlowPane waitressCallsBar = new FlowPane(8, 8);
 
     private Label clockLabel;
     private Timeline tickTimeline;
@@ -57,12 +61,14 @@ public final class BoardPane extends BorderPane {
         this.connection = connection;
         getStyleClass().add("board-pane");
 
-        setTop(buildHeader());
+        VBox top = new VBox(buildHeader(), buildWaitressCallsBar());
+        setTop(top);
         setCenter(buildColumns());
 
         connection.setOnSnapshot(this::onSnapshot);
         connection.setOnOrderCreated(this::onOrderEvent);
         connection.setOnStatusChanged(this::onOrderEvent);
+        connection.setOnWaitressCall(this::onWaitressCall);
         connection.setOnDisconnected(this::onDisconnected);
 
         startTicking();
@@ -100,6 +106,36 @@ public final class BoardPane extends BorderPane {
 
         header.getChildren().addAll(logoDot, titleBlock, spacer, clockLabel, hintDivider, hint);
         return header;
+    }
+
+    /**
+     * A row of chips, one per table currently waving for staff attention,
+     * each with a button to clear it once handled. Empty (and effectively
+     * invisible, since a {@link FlowPane} with no children takes no space)
+     * when no table has called.
+     */
+    private FlowPane buildWaitressCallsBar() {
+        waitressCallsBar.getStyleClass().add("waitress-calls-bar");
+        waitressCallsBar.setPadding(new Insets(0, 24, 12, 24));
+        return waitressCallsBar;
+    }
+
+    private void onWaitressCall(int tableNumber, boolean active) {
+        if (active) {
+            if (waitressCallChips.containsKey(tableNumber)) {
+                return;
+            }
+            Button chip = new Button("Table " + tableNumber + " needs you  ·  Clear");
+            chip.getStyleClass().add("waitress-call-chip");
+            chip.setOnAction(event -> connection.clearWaitressCall(tableNumber));
+            waitressCallChips.put(tableNumber, chip);
+            waitressCallsBar.getChildren().add(chip);
+        } else {
+            Button chip = waitressCallChips.remove(tableNumber);
+            if (chip != null) {
+                waitressCallsBar.getChildren().remove(chip);
+            }
+        }
     }
 
     private HBox buildColumns() {

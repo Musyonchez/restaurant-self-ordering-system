@@ -2,7 +2,10 @@ package school.swe2040.restaurant.customer;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -11,9 +14,12 @@ import school.swe2040.restaurant.models.Money;
 import school.swe2040.restaurant.models.Order;
 import school.swe2040.restaurant.models.OrderItem;
 import school.swe2040.restaurant.models.OrderStatus;
+import school.swe2040.restaurant.models.PrepTimeEstimator;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * A small live-updating card showing one of this table's orders and its
@@ -21,15 +27,42 @@ import java.util.List;
  * real step-by-step progress stepper (connected circles, not just colored
  * text). The ordering screen creates one of these per order id and calls
  * {@link #updateStatus(Order)} whenever a new status event arrives for it.
+ *
+ * <p>Two extra actions live here, each gated to the one status where it
+ * makes sense: an Edit button while the order is still {@code PLACED} (the
+ * server is the final authority on this cutoff; this is only the matching
+ * UI gate), and a star rating + comment once the order is {@code SERVED}.
+ * Like {@link school.swe2040.restaurant.kitchen.OrderCard}, this class only
+ * ever acts through the narrow callbacks it's given, never touching the
+ * socket itself.
  */
 public final class OrderStatusCard extends VBox {
 
+    private final Consumer<Order> onEditRequested;
+    private final BiConsumer<Integer, String> onFeedbackSubmit;
+
     private final Label statusBadge;
+    private final Label etaLabel;
+    private final VBox itemsBox = new VBox(3);
+    private final Label totalLabel = new Label();
+    private final Button editButton = new Button("Edit Order");
+    private final VBox feedbackBox = new VBox(8);
+    private final VBox feedbackForm = new VBox(8);
+    private final List<ToggleButton> starButtons = new ArrayList<>();
+    private final TextArea feedbackArea = new TextArea();
+    private final Label feedbackThanksLabel = new Label("Thanks for your feedback!");
     private final List<Label> stepCircles = new ArrayList<>();
     private final List<Label> stepLabels = new ArrayList<>();
     private final List<Region> connectors = new ArrayList<>();
 
-    public OrderStatusCard(Order order) {
+    private Order order;
+    private int selectedStars = 0;
+
+    public OrderStatusCard(Order order, Consumer<Order> onEditRequested, BiConsumer<Integer, String> onFeedbackSubmit) {
+        this.order = order;
+        this.onEditRequested = onEditRequested;
+        this.onFeedbackSubmit = onFeedbackSubmit;
+
         setSpacing(10);
         setPadding(new Insets(16));
         setPrefWidth(238);
@@ -49,28 +82,21 @@ public final class OrderStatusCard extends VBox {
         HBox headerRow = new HBox(8, idLabel, headerSpacer, statusBadge);
         headerRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox itemsBox = new VBox(3);
         itemsBox.getStyleClass().add("order-status-items");
-        for (OrderItem item : order.getItems()) {
-            Label itemLine = new Label(item.getQuantity() + "x " + item.getMenuItem().getName());
-            itemLine.getStyleClass().add("order-status-item-line");
-            itemsBox.getChildren().add(itemLine);
 
-            String summary = OrderItemFormatter.customizationSummary(item);
-            if (!summary.isEmpty()) {
-                Label summaryLine = new Label(summary);
-                summaryLine.getStyleClass().add("order-status-item-summary");
-                summaryLine.setWrapText(true);
-                itemsBox.getChildren().add(summaryLine);
-            }
-        }
-
-        Label totalLabel = new Label("Total: " + Money.format(order.getTotal()));
         totalLabel.getStyleClass().add("order-status-total");
 
-        HBox stepperRow = buildStepperRow();
+        etaLabel = new Label();
+        etaLabel.getStyleClass().add("order-status-eta");
 
-        getChildren().addAll(headerRow, itemsBox, totalLabel, stepperRow);
+        editButton.getStyleClass().add("edit-order-button");
+        editButton.setMaxWidth(Double.MAX_VALUE);
+        editButton.setOnAction(event -> onEditRequested.accept(this.order));
+
+        HBox stepperRow = buildStepperRow();
+        VBox feedbackSection = buildFeedbackSection();
+
+        getChildren().addAll(headerRow, itemsBox, totalLabel, etaLabel, stepperRow, editButton, feedbackSection);
         updateStatus(order);
     }
 
@@ -106,14 +132,63 @@ public final class OrderStatusCard extends VBox {
         return row;
     }
 
-    /** Refreshes this card to reflect {@code order}'s current status. */
+    private VBox buildFeedbackSection() {
+        Label prompt = new Label("How was it? Rate your meal:");
+        prompt.getStyleClass().add("feedback-prompt");
+
+        HBox starsRow = new HBox(4);
+        for (int i = 1; i <= 5; i++) {
+            ToggleButton star = new ToggleButton("★");
+            star.getStyleClass().add("star-toggle");
+            int starValue = i;
+            star.setOnAction(event -> selectStars(starValue));
+            starButtons.add(star);
+            starsRow.getChildren().add(star);
+        }
+
+        feedbackArea.setPromptText("Anything you'd like to tell us? (optional)");
+        feedbackArea.setPrefRowCount(2);
+        feedbackArea.setWrapText(true);
+
+        Button submitButton = new Button("Submit Feedback");
+        submitButton.getStyleClass().addAll("primary-button");
+        submitButton.setMaxWidth(Double.MAX_VALUE);
+        submitButton.setOnAction(event -> {
+            if (selectedStars > 0) {
+                onFeedbackSubmit.accept(selectedStars, feedbackArea.getText());
+            }
+        });
+
+        feedbackThanksLabel.getStyleClass().add("feedback-thanks");
+
+        feedbackForm.getChildren().addAll(prompt, starsRow, feedbackArea, submitButton);
+
+        feedbackBox.getStyleClass().add("feedback-section");
+        feedbackBox.getChildren().addAll(feedbackForm, feedbackThanksLabel);
+        return feedbackBox;
+    }
+
+    private void selectStars(int stars) {
+        selectedStars = stars;
+        for (int i = 0; i < starButtons.size(); i++) {
+            starButtons.get(i).setSelected(i < stars);
+        }
+    }
+
+    /** Refreshes this card to reflect {@code order}'s current status, items and total. */
     public void updateStatus(Order order) {
+        this.order = order;
+
         getStyleClass().removeIf(styleClass -> styleClass.startsWith("status-"));
         getStyleClass().add("status-" + order.getStatus().name().toLowerCase());
 
         statusBadge.getStyleClass().removeIf(styleClass -> styleClass.startsWith("badge-"));
         statusBadge.getStyleClass().add("badge-" + order.getStatus().name().toLowerCase());
         statusBadge.setText(order.getStatus().displayLabel());
+
+        refreshItems(order);
+        totalLabel.setText("Total: " + Money.format(order.getTotal()));
+        refreshEta(order);
 
         int current = order.getStatus().ordinal();
         for (int i = 0; i < stepCircles.size(); i++) {
@@ -140,6 +215,47 @@ public final class OrderStatusCard extends VBox {
             connector.getStyleClass().removeAll("step-connector-done", "step-connector-upcoming");
             connector.getStyleClass().add(i < current ? "step-connector-done" : "step-connector-upcoming");
         }
+
+        boolean isPlaced = order.getStatus() == OrderStatus.PLACED;
+        editButton.setVisible(isPlaced);
+        editButton.setManaged(isPlaced);
+
+        boolean isServed = order.getStatus() == OrderStatus.SERVED;
+        boolean showFeedbackForm = isServed && !order.hasFeedback();
+        boolean showThanks = isServed && order.hasFeedback();
+        feedbackBox.setVisible(isServed);
+        feedbackBox.setManaged(isServed);
+        feedbackForm.setVisible(showFeedbackForm);
+        feedbackForm.setManaged(showFeedbackForm);
+        feedbackThanksLabel.setVisible(showThanks);
+        feedbackThanksLabel.setManaged(showThanks);
+    }
+
+    /** Refreshes the item lines from {@code order}'s current items (changes after an edit). */
+    private void refreshItems(Order order) {
+        itemsBox.getChildren().clear();
+        for (OrderItem item : order.getItems()) {
+            Label itemLine = new Label(item.getQuantity() + "x " + item.getMenuItem().getName());
+            itemLine.getStyleClass().add("order-status-item-line");
+            itemsBox.getChildren().add(itemLine);
+
+            String summary = OrderItemFormatter.customizationSummary(item);
+            if (!summary.isEmpty()) {
+                Label summaryLine = new Label(summary);
+                summaryLine.getStyleClass().add("order-status-item-summary");
+                summaryLine.setWrapText(true);
+                itemsBox.getChildren().add(summaryLine);
+            }
+        }
+    }
+
+    private void refreshEta(Order order) {
+        if (order.getStatus() == OrderStatus.SERVED) {
+            etaLabel.setText("Served");
+            return;
+        }
+        long remaining = PrepTimeEstimator.remainingMinutes(order);
+        etaLabel.setText(remaining <= 0 ? "Almost ready" : "Est. " + remaining + " min");
     }
 
     private static String shortStepLabel(OrderStatus status) {

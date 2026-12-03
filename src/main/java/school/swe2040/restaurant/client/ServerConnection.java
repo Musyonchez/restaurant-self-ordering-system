@@ -2,14 +2,20 @@ package school.swe2040.restaurant.client;
 
 import javafx.application.Platform;
 import school.swe2040.restaurant.models.Order;
+import school.swe2040.restaurant.models.OrderItem;
 import school.swe2040.restaurant.models.OrderStatus;
+import school.swe2040.restaurant.protocol.CallWaitressMessage;
+import school.swe2040.restaurant.protocol.ClearWaitressCallMessage;
+import school.swe2040.restaurant.protocol.EditOrderMessage;
 import school.swe2040.restaurant.protocol.HandshakeMessage;
 import school.swe2040.restaurant.protocol.Message;
 import school.swe2040.restaurant.protocol.OrderCreatedEvent;
 import school.swe2040.restaurant.protocol.OrderSnapshotMessage;
 import school.swe2040.restaurant.protocol.OrderStatusChangedEvent;
 import school.swe2040.restaurant.protocol.PlaceOrderMessage;
+import school.swe2040.restaurant.protocol.SubmitFeedbackMessage;
 import school.swe2040.restaurant.protocol.UpdateStatusMessage;
+import school.swe2040.restaurant.protocol.WaitressCallEvent;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -17,6 +23,7 @@ import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -48,6 +55,8 @@ public final class ServerConnection {
     private volatile Consumer<Order> orderCreatedListener = order -> {
     };
     private volatile Consumer<Order> statusChangedListener = order -> {
+    };
+    private volatile BiConsumer<Integer, Boolean> waitressCallListener = (table, active) -> {
     };
     private volatile Runnable disconnectListener = () -> {
     };
@@ -99,6 +108,31 @@ public final class ServerConnection {
         return send(new UpdateStatusMessage(orderId, newStatus));
     }
 
+    /**
+     * Called from the customer UI when editing an already-placed order
+     * (customer only). Returns whether the request actually reached the
+     * server; the server itself is the sole authority on whether the edit
+     * is still allowed (see {@link EditOrderMessage}).
+     */
+    public boolean editOrder(String orderId, List<OrderItem> newItems) {
+        return send(new EditOrderMessage(orderId, newItems));
+    }
+
+    /** Called from the customer UI to submit a star rating and comment on a served order (customer only). */
+    public boolean submitFeedback(String orderId, int stars, String comment) {
+        return send(new SubmitFeedbackMessage(orderId, stars, comment));
+    }
+
+    /** Called from the customer UI when the table taps "Call Waitress" (customer only). */
+    public boolean callWaitress(int tableNumber) {
+        return send(new CallWaitressMessage(tableNumber));
+    }
+
+    /** Called from the kitchen UI when staff acknowledge a table's waitress call (kitchen only). */
+    public boolean clearWaitressCall(int tableNumber) {
+        return send(new ClearWaitressCallMessage(tableNumber));
+    }
+
     /** Registers the callback invoked with the full order list right after connecting (kitchen only). */
     public void setOnSnapshot(Consumer<List<Order>> listener) {
         this.snapshotListener = listener;
@@ -112,6 +146,11 @@ public final class ServerConnection {
     /** Registers the callback invoked whenever an order's status changes. */
     public void setOnStatusChanged(Consumer<Order> listener) {
         this.statusChangedListener = listener;
+    }
+
+    /** Registers the callback invoked whenever a table's waitress call becomes active or is cleared (kitchen only). */
+    public void setOnWaitressCall(BiConsumer<Integer, Boolean> listener) {
+        this.waitressCallListener = listener;
     }
 
     /** Registers the callback invoked if the connection to the server drops. */
@@ -175,6 +214,9 @@ public final class ServerConnection {
                 } else if (message instanceof OrderStatusChangedEvent) {
                     Order order = ((OrderStatusChangedEvent) message).getOrder();
                     Platform.runLater(() -> statusChangedListener.accept(order));
+                } else if (message instanceof WaitressCallEvent) {
+                    WaitressCallEvent event = (WaitressCallEvent) message;
+                    Platform.runLater(() -> waitressCallListener.accept(event.getTableNumber(), event.isActive()));
                 }
             }
         } catch (IOException | ClassNotFoundException e) {
