@@ -54,7 +54,7 @@ public final class KitchenApp extends Application {
         Thread connectThread = new Thread(() -> {
             try {
                 ServerConnection newConnection = ServerConnection.connectAsKitchen(
-                        NetworkConfig.DEFAULT_HOST, NetworkConfig.DEFAULT_PORT);
+                        NetworkConfig.resolveHost(), NetworkConfig.DEFAULT_PORT);
                 Platform.runLater(() -> onConnected(newConnection));
             } catch (IOException e) {
                 Platform.runLater(() -> onConnectFailed(e));
@@ -72,7 +72,7 @@ public final class KitchenApp extends Application {
 
     private void onConnectFailed(IOException error) {
         Label errorLabel = new Label("Could not connect to the server at "
-                + NetworkConfig.DEFAULT_HOST + ":" + NetworkConfig.DEFAULT_PORT
+                + NetworkConfig.resolveHost() + ":" + NetworkConfig.DEFAULT_PORT
                 + ".\nMake sure the server is running.\n\n" + error.getMessage());
         errorLabel.getStyleClass().add("connecting-label");
         root.getChildren().setAll(errorLabel);

@@ -49,18 +49,20 @@ def javafxModulePath = {
 
 tasks.register('runCustomer', JavaExec) {
     group = 'application'
-    description = 'Runs the customer tablet app.'
+    description = 'Runs the customer tablet app. Pass -Pserver.host=<ip> to connect to a server running on another machine.'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'school.swe2040.restaurant.client.CustomerApp'
     doFirst { jvmArgs = ['--module-path', javafxModulePath(), '--add-modules', 'javafx.controls'] }
+    systemProperty 'server.host', project.findProperty('server.host') ?: 'localhost'
 }
 
 tasks.register('runKitchen', JavaExec) {
     group = 'application'
-    description = 'Runs the kitchen display app.'
+    description = 'Runs the kitchen display app. Pass -Pserver.host=<ip> to connect to a server running on another machine.'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'school.swe2040.restaurant.client.KitchenApp'
     doFirst { jvmArgs = ['--module-path', javafxModulePath(), '--add-modules', 'javafx.controls'] }
+    systemProperty 'server.host', project.findProperty('server.host') ?: 'localhost'
 }
 
 tasks.register('runServer', JavaExec) {

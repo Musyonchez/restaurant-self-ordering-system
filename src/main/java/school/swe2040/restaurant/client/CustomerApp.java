@@ -80,7 +80,7 @@ public final class CustomerApp extends Application {
         Thread connectThread = new Thread(() -> {
             try {
                 ServerConnection newConnection = ServerConnection.connectAsCustomer(
-                        NetworkConfig.DEFAULT_HOST, NetworkConfig.DEFAULT_PORT, tableNumber);
+                        NetworkConfig.resolveHost(), NetworkConfig.DEFAULT_PORT, tableNumber);
                 javafx.application.Platform.runLater(() -> onConnected(newConnection, tableNumber));
             } catch (IOException e) {
                 javafx.application.Platform.runLater(() -> onConnectFailed(e, tableNumber));
@@ -100,7 +100,7 @@ public final class CustomerApp extends Application {
         TableSetupPane setupPane = new TableSetupPane(this::onTableNumberChosen);
         root.getChildren().setAll(setupPane);
         setupPane.showConnectionError("Could not connect to the server at "
-                + NetworkConfig.DEFAULT_HOST + ":" + NetworkConfig.DEFAULT_PORT
+                + NetworkConfig.resolveHost() + ":" + NetworkConfig.DEFAULT_PORT
                 + ".\n\nMake sure the server is running, then try again.\n\n" + error.getMessage());
     }
 
