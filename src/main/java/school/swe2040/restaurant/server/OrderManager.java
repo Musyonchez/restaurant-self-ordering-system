@@ -146,6 +146,29 @@ public final class OrderManager {
     }
 
     /**
+     * Removes {@code orderId} entirely, but only while it is still
+     * {@code PLACED}: once the kitchen has started on it, it can no longer
+     * be cancelled, only followed through to {@code SERVED}. Uses
+     * {@code computeIfPresent} returning {@code null} to remove the mapping
+     * atomically, the same check-and-act guarantee as {@link #editOrder}
+     * and {@link #advanceStatus}.
+     *
+     * @return the removed order if cancellation was applied, otherwise
+     *         empty (unknown order id, or no longer {@code PLACED})
+     */
+    public Optional<Order> cancelOrder(String orderId) {
+        Order[] removed = {null};
+        orders.computeIfPresent(orderId, (id, existing) -> {
+            if (existing.getStatus() == OrderStatus.PLACED) {
+                removed[0] = existing;
+                return null;
+            }
+            return existing;
+        });
+        return Optional.ofNullable(removed[0]);
+    }
+
+    /**
      * Activates a standing "call waitress" request for {@code tableNumber}.
      *
      * @return whether this call actually activated it (false if it was

@@ -298,6 +298,75 @@ class EndToEndOrderFlowTest {
 
     @Test
     @Timeout(10)
+    void cancellingAPlacedOrderRemovesItFromBothTheKitchenAndTheCustomer() throws Exception {
+        int tableNumber = 15;
+        BlockingQueue<Order> kitchenEvents = new LinkedBlockingQueue<>();
+        BlockingQueue<Order> customerEvents = new LinkedBlockingQueue<>();
+        BlockingQueue<String> kitchenCancellations = new LinkedBlockingQueue<>();
+        BlockingQueue<String> customerCancellations = new LinkedBlockingQueue<>();
+
+        ServerConnection kitchen = ServerConnection.connectAsKitchen(HOST, TEST_PORT);
+        kitchen.setOnOrderCreated(kitchenEvents::add);
+        kitchen.setOnStatusChanged(kitchenEvents::add);
+        kitchen.setOnOrderCancelled(kitchenCancellations::add);
+
+        ServerConnection customer = ServerConnection.connectAsCustomer(HOST, TEST_PORT, tableNumber);
+        customer.setOnStatusChanged(customerEvents::add);
+        customer.setOnOrderCancelled(customerCancellations::add);
+
+        MenuItem pilau = MenuCatalog.findById("main-pilau").orElseThrow();
+        OrderItem item = new OrderItem(pilau, 1, null, null, List.of(), "");
+        customer.placeOrder(new Order(java.util.UUID.randomUUID().toString(), tableNumber,
+                List.of(item), OrderStatus.PLACED, java.time.Instant.now()));
+
+        Order order = kitchenEvents.poll(5, TimeUnit.SECONDS);
+        assertNotNull(order);
+        customerEvents.poll(5, TimeUnit.SECONDS);
+
+        customer.cancelOrder(order.getId());
+
+        assertEquals(order.getId(), kitchenCancellations.poll(5, TimeUnit.SECONDS));
+        assertEquals(order.getId(), customerCancellations.poll(5, TimeUnit.SECONDS));
+
+        kitchen.close();
+        customer.close();
+    }
+
+    @Test
+    @Timeout(10)
+    void cancellingAnOrderAlreadyBeingPreparedIsRejected() throws Exception {
+        int tableNumber = 16;
+        BlockingQueue<Order> kitchenEvents = new LinkedBlockingQueue<>();
+        BlockingQueue<String> kitchenCancellations = new LinkedBlockingQueue<>();
+
+        ServerConnection kitchen = ServerConnection.connectAsKitchen(HOST, TEST_PORT);
+        kitchen.setOnOrderCreated(kitchenEvents::add);
+        kitchen.setOnStatusChanged(kitchenEvents::add);
+        kitchen.setOnOrderCancelled(kitchenCancellations::add);
+
+        ServerConnection customer = ServerConnection.connectAsCustomer(HOST, TEST_PORT, tableNumber);
+
+        MenuItem pilau = MenuCatalog.findById("main-pilau").orElseThrow();
+        OrderItem item = new OrderItem(pilau, 1, null, null, List.of(), "");
+        customer.placeOrder(new Order(java.util.UUID.randomUUID().toString(), tableNumber,
+                List.of(item), OrderStatus.PLACED, java.time.Instant.now()));
+
+        Order order = kitchenEvents.poll(5, TimeUnit.SECONDS);
+        assertNotNull(order);
+
+        kitchen.advanceOrder(order.getId(), OrderStatus.PREPARING);
+        kitchenEvents.poll(5, TimeUnit.SECONDS);
+
+        customer.cancelOrder(order.getId());
+        assertEquals(null, kitchenCancellations.poll(1, TimeUnit.SECONDS),
+                "an order already being prepared must not be cancellable");
+
+        kitchen.close();
+        customer.close();
+    }
+
+    @Test
+    @Timeout(10)
     void callingAndClearingAWaitressReachesEveryKitchenDisplay() throws Exception {
         int tableNumber = 13;
         BlockingQueue<Boolean> waitressEvents = new LinkedBlockingQueue<>();

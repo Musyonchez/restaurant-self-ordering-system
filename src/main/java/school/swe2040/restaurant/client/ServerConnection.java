@@ -5,10 +5,12 @@ import school.swe2040.restaurant.models.Order;
 import school.swe2040.restaurant.models.OrderItem;
 import school.swe2040.restaurant.models.OrderStatus;
 import school.swe2040.restaurant.protocol.CallWaitressMessage;
+import school.swe2040.restaurant.protocol.CancelOrderMessage;
 import school.swe2040.restaurant.protocol.ClearWaitressCallMessage;
 import school.swe2040.restaurant.protocol.EditOrderMessage;
 import school.swe2040.restaurant.protocol.HandshakeMessage;
 import school.swe2040.restaurant.protocol.Message;
+import school.swe2040.restaurant.protocol.OrderCancelledEvent;
 import school.swe2040.restaurant.protocol.OrderCreatedEvent;
 import school.swe2040.restaurant.protocol.OrderSnapshotMessage;
 import school.swe2040.restaurant.protocol.OrderStatusChangedEvent;
@@ -57,6 +59,8 @@ public final class ServerConnection {
     private volatile Consumer<Order> statusChangedListener = order -> {
     };
     private volatile BiConsumer<Integer, Boolean> waitressCallListener = (table, active) -> {
+    };
+    private volatile Consumer<String> orderCancelledListener = orderId -> {
     };
     private volatile Runnable disconnectListener = () -> {
     };
@@ -118,6 +122,11 @@ public final class ServerConnection {
         return send(new EditOrderMessage(orderId, newItems));
     }
 
+    /** Called from the customer UI to cancel an already-placed order (customer only). */
+    public boolean cancelOrder(String orderId) {
+        return send(new CancelOrderMessage(orderId));
+    }
+
     /** Called from the customer UI to submit a star rating and comment on a served order (customer only). */
     public boolean submitFeedback(String orderId, int stars, String comment) {
         return send(new SubmitFeedbackMessage(orderId, stars, comment));
@@ -151,6 +160,11 @@ public final class ServerConnection {
     /** Registers the callback invoked whenever a table's waitress call becomes active or is cleared (kitchen only). */
     public void setOnWaitressCall(BiConsumer<Integer, Boolean> listener) {
         this.waitressCallListener = listener;
+    }
+
+    /** Registers the callback invoked with an order's id whenever it is cancelled. */
+    public void setOnOrderCancelled(Consumer<String> listener) {
+        this.orderCancelledListener = listener;
     }
 
     /** Registers the callback invoked if the connection to the server drops. */
@@ -217,6 +231,9 @@ public final class ServerConnection {
                 } else if (message instanceof WaitressCallEvent) {
                     WaitressCallEvent event = (WaitressCallEvent) message;
                     Platform.runLater(() -> waitressCallListener.accept(event.getTableNumber(), event.isActive()));
+                } else if (message instanceof OrderCancelledEvent) {
+                    String orderId = ((OrderCancelledEvent) message).getOrderId();
+                    Platform.runLater(() -> orderCancelledListener.accept(orderId));
                 }
             }
         } catch (IOException | ClassNotFoundException e) {

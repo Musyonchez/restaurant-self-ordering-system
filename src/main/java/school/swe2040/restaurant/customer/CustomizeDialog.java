@@ -23,19 +23,31 @@ import school.swe2040.restaurant.models.Size;
 import school.swe2040.restaurant.models.SpiceLevel;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Modal dialog for customizing one menu item before it's added to the cart.
- * Only shows the fields that actually apply to the item (size, spice level,
- * add-ons), quantity and a free-text note are always available. Size and
- * spice options show a friendlier label (and a chili-pepper icon per spice
- * level) instead of the raw enum name.
+ * Modal dialog for customizing one menu item before it's added to the cart,
+ * or for re-customizing one already in the cart. Only shows the fields that
+ * actually apply to the item (size, spice level, add-ons), quantity and a
+ * free-text note are always available. Size and spice options show a
+ * friendlier label (and a chili-pepper icon per spice level) instead of the
+ * raw enum name.
  */
 public final class CustomizeDialog extends Dialog<OrderItem> {
 
+    /** Opens blank, for adding a new line to the cart. */
     public CustomizeDialog(MenuItem menuItem, Window owner) {
+        this(menuItem, owner, null);
+    }
+
+    /** Opens pre-filled with {@code existing}'s choices, for changing a line already in the cart. */
+    public CustomizeDialog(OrderItem existing, Window owner) {
+        this(existing.getMenuItem(), owner, existing);
+    }
+
+    private CustomizeDialog(MenuItem menuItem, Window owner, OrderItem existing) {
         // Tie this pop-up to the customer window: it opens centred on it,
         // stays above it only, and blocks only it, instead of floating over
         // whatever other program happens to be on screen.
@@ -72,7 +84,7 @@ public final class CustomizeDialog extends Dialog<OrderItem> {
         ComboBox<Size> sizeBox = new ComboBox<>();
         if (menuItem.isSizeCustomizable()) {
             sizeBox.getItems().addAll(Size.values());
-            sizeBox.setValue(Size.REGULAR);
+            sizeBox.setValue(existing != null && existing.getSize() != null ? existing.getSize() : Size.REGULAR);
             sizeBox.setMaxWidth(Double.MAX_VALUE);
             applySizeCellFactory(sizeBox);
             content.getChildren().addAll(fieldLabel("Size"), sizeBox);
@@ -81,7 +93,8 @@ public final class CustomizeDialog extends Dialog<OrderItem> {
         ComboBox<SpiceLevel> spiceBox = new ComboBox<>();
         if (menuItem.isSpiceCustomizable()) {
             spiceBox.getItems().addAll(SpiceLevel.values());
-            spiceBox.setValue(SpiceLevel.MEDIUM);
+            spiceBox.setValue(existing != null && existing.getSpiceLevel() != null
+                    ? existing.getSpiceLevel() : SpiceLevel.MEDIUM);
             spiceBox.setMaxWidth(Double.MAX_VALUE);
             applySpiceCellFactory(spiceBox);
             content.getChildren().addAll(fieldLabel("Spice Level"), spiceBox);
@@ -92,8 +105,10 @@ public final class CustomizeDialog extends Dialog<OrderItem> {
             content.getChildren().add(fieldLabel("Add-ons  (+"
                     + Money.format(MenuItem.ADD_ON_PRICE) + " each)"));
             VBox addOnsBox = new VBox(8);
+            List<String> existingAddOns = existing != null ? existing.getSelectedAddOns() : Collections.emptyList();
             for (String addOn : menuItem.getAvailableAddOns()) {
                 CheckBox checkBox = new CheckBox(addOn);
+                checkBox.setSelected(existingAddOns.contains(addOn));
                 addOnChecks.add(checkBox);
                 addOnsBox.getChildren().add(checkBox);
             }
@@ -101,12 +116,13 @@ public final class CustomizeDialog extends Dialog<OrderItem> {
         }
 
         Spinner<Integer> quantitySpinner = new Spinner<>();
-        quantitySpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 20, 1));
+        quantitySpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(
+                1, 20, existing != null ? existing.getQuantity() : 1));
         quantitySpinner.setEditable(true);
         quantitySpinner.setMaxWidth(140);
         content.getChildren().addAll(fieldLabel("Quantity"), quantitySpinner);
 
-        TextArea noteArea = new TextArea();
+        TextArea noteArea = new TextArea(existing != null ? existing.getNote() : "");
         noteArea.setPromptText("Special instructions (optional)");
         noteArea.setPrefRowCount(2);
         noteArea.setWrapText(true);
@@ -117,7 +133,8 @@ public final class CustomizeDialog extends Dialog<OrderItem> {
         getDialogPane().getStyleClass().add("customize-dialog-pane");
         getDialogPane().setPrefWidth(460);
 
-        ButtonType addButtonType = new ButtonType("Add to Order", ButtonBar.ButtonData.OK_DONE);
+        ButtonType addButtonType = new ButtonType(existing != null ? "Save Changes" : "Add to Order",
+                ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().addAll(addButtonType, ButtonType.CANCEL);
 
         setResultConverter(buttonType -> {

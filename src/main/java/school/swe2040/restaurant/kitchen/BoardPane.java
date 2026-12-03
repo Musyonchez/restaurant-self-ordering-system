@@ -69,6 +69,7 @@ public final class BoardPane extends BorderPane {
         connection.setOnOrderCreated(this::onOrderEvent);
         connection.setOnStatusChanged(this::onOrderEvent);
         connection.setOnWaitressCall(this::onWaitressCall);
+        connection.setOnOrderCancelled(this::onOrderCancelled);
         connection.setOnDisconnected(this::onDisconnected);
 
         startTicking();
@@ -214,6 +215,12 @@ public final class BoardPane extends BorderPane {
     private void onOrderEvent(Order order) {
         ordersById.put(order.getId(), order);
         renderAllColumns();
+    }
+
+    private void onOrderCancelled(String orderId) {
+        if (ordersById.remove(orderId) != null) {
+            renderAllColumns();
+        }
     }
 
     private void onDisconnected() {

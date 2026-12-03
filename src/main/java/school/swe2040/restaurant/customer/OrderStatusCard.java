@@ -2,7 +2,9 @@ package school.swe2040.restaurant.customer;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleButton;
@@ -39,6 +41,7 @@ import java.util.function.Consumer;
 public final class OrderStatusCard extends VBox {
 
     private final Consumer<Order> onEditRequested;
+    private final Consumer<String> onCancelRequested;
     private final BiConsumer<Integer, String> onFeedbackSubmit;
 
     private final Label statusBadge;
@@ -46,6 +49,8 @@ public final class OrderStatusCard extends VBox {
     private final VBox itemsBox = new VBox(3);
     private final Label totalLabel = new Label();
     private final Button editButton = new Button("Edit Order");
+    private final Button cancelButton = new Button("Cancel Order");
+    private final HBox placedActionsRow = new HBox(8);
     private final VBox feedbackBox = new VBox(8);
     private final VBox feedbackForm = new VBox(8);
     private final List<ToggleButton> starButtons = new ArrayList<>();
@@ -58,9 +63,11 @@ public final class OrderStatusCard extends VBox {
     private Order order;
     private int selectedStars = 0;
 
-    public OrderStatusCard(Order order, Consumer<Order> onEditRequested, BiConsumer<Integer, String> onFeedbackSubmit) {
+    public OrderStatusCard(Order order, Consumer<Order> onEditRequested, Consumer<String> onCancelRequested,
+                           BiConsumer<Integer, String> onFeedbackSubmit) {
         this.order = order;
         this.onEditRequested = onEditRequested;
+        this.onCancelRequested = onCancelRequested;
         this.onFeedbackSubmit = onFeedbackSubmit;
 
         setSpacing(10);
@@ -90,14 +97,36 @@ public final class OrderStatusCard extends VBox {
         etaLabel.getStyleClass().add("order-status-eta");
 
         editButton.getStyleClass().add("edit-order-button");
+        HBox.setHgrow(editButton, Priority.ALWAYS);
         editButton.setMaxWidth(Double.MAX_VALUE);
         editButton.setOnAction(event -> onEditRequested.accept(this.order));
+
+        cancelButton.getStyleClass().add("cancel-order-button");
+        HBox.setHgrow(cancelButton, Priority.ALWAYS);
+        cancelButton.setMaxWidth(Double.MAX_VALUE);
+        cancelButton.setOnAction(event -> confirmCancel());
+
+        placedActionsRow.getChildren().addAll(editButton, cancelButton);
 
         HBox stepperRow = buildStepperRow();
         VBox feedbackSection = buildFeedbackSection();
 
-        getChildren().addAll(headerRow, itemsBox, totalLabel, etaLabel, stepperRow, editButton, feedbackSection);
+        getChildren().addAll(headerRow, itemsBox, totalLabel, etaLabel, stepperRow, placedActionsRow, feedbackSection);
         updateStatus(order);
+    }
+
+    private void confirmCancel() {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Cancel Order");
+        alert.setHeaderText("Cancel this order?");
+        alert.setContentText("This removes it from the kitchen entirely. This cannot be undone.");
+        alert.getDialogPane().getStylesheets().add(
+                getClass().getResource("/customer/customer.css").toExternalForm());
+        if (getScene() != null) {
+            alert.initOwner(getScene().getWindow());
+        }
+        alert.showAndWait().filter(button -> button == ButtonType.OK)
+                .ifPresent(button -> onCancelRequested.accept(order.getId()));
     }
 
     private HBox buildStepperRow() {
@@ -217,8 +246,8 @@ public final class OrderStatusCard extends VBox {
         }
 
         boolean isPlaced = order.getStatus() == OrderStatus.PLACED;
-        editButton.setVisible(isPlaced);
-        editButton.setManaged(isPlaced);
+        placedActionsRow.setVisible(isPlaced);
+        placedActionsRow.setManaged(isPlaced);
 
         boolean isServed = order.getStatus() == OrderStatus.SERVED;
         boolean showFeedbackForm = isServed && !order.hasFeedback();

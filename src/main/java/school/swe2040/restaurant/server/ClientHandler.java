@@ -2,11 +2,13 @@ package school.swe2040.restaurant.server;
 
 import school.swe2040.restaurant.models.Order;
 import school.swe2040.restaurant.protocol.CallWaitressMessage;
+import school.swe2040.restaurant.protocol.CancelOrderMessage;
 import school.swe2040.restaurant.protocol.ClearWaitressCallMessage;
 import school.swe2040.restaurant.protocol.ClientRole;
 import school.swe2040.restaurant.protocol.EditOrderMessage;
 import school.swe2040.restaurant.protocol.HandshakeMessage;
 import school.swe2040.restaurant.protocol.Message;
+import school.swe2040.restaurant.protocol.OrderCancelledEvent;
 import school.swe2040.restaurant.protocol.OrderCreatedEvent;
 import school.swe2040.restaurant.protocol.OrderSnapshotMessage;
 import school.swe2040.restaurant.protocol.OrderStatusChangedEvent;
@@ -126,6 +128,8 @@ public final class ClientHandler extends Thread {
             handleUpdateStatus((UpdateStatusMessage) message);
         } else if (message instanceof EditOrderMessage) {
             handleEditOrder((EditOrderMessage) message);
+        } else if (message instanceof CancelOrderMessage) {
+            handleCancelOrder((CancelOrderMessage) message);
         } else if (message instanceof SubmitFeedbackMessage) {
             handleSubmitFeedback((SubmitFeedbackMessage) message);
         } else if (message instanceof CallWaitressMessage) {
@@ -182,6 +186,27 @@ public final class ClientHandler extends Thread {
         }
         registry.broadcastToKitchens(new OrderStatusChangedEvent(updated.get()));
         registry.sendToTable(updated.get().getTableNumber(), new OrderStatusChangedEvent(updated.get()));
+    }
+
+    /**
+     * Same rejection convention as {@link #handleEditOrder}: cancellation is
+     * only valid while the order is still {@code PLACED} (the UI already
+     * hides the Cancel button otherwise), so a rejected cancel here only
+     * means a client not playing by the rules, or a last-second race with
+     * the kitchen; it is logged and dropped rather than answered with a
+     * dedicated rejection message.
+     */
+    private void handleCancelOrder(CancelOrderMessage cancelOrderMessage) {
+        Optional<Order> cancelled = orderManager.cancelOrder(cancelOrderMessage.getOrderId());
+        if (!cancelled.isPresent()) {
+            System.err.println("Rejected cancel from " + describeConnection() + " for order "
+                    + cancelOrderMessage.getOrderId());
+            return;
+        }
+        OrderCancelledEvent event = new OrderCancelledEvent(
+                cancelled.get().getId(), cancelled.get().getTableNumber());
+        registry.broadcastToKitchens(event);
+        registry.sendToTable(cancelled.get().getTableNumber(), event);
     }
 
     private void handleSubmitFeedback(SubmitFeedbackMessage submitFeedbackMessage) {

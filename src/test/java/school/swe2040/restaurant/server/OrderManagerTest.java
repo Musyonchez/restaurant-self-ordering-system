@@ -224,6 +224,36 @@ class OrderManagerTest {
     }
 
     @Test
+    void cancellingAPlacedOrderRemovesItEntirely() {
+        OrderManager manager = new OrderManager();
+        Order order = manager.placeOrder(11, onePilau()).orElseThrow();
+
+        Optional<Order> cancelled = manager.cancelOrder(order.getId());
+
+        assertTrue(cancelled.isPresent());
+        assertEquals(order.getId(), cancelled.get().getId());
+        assertFalse(manager.findById(order.getId()).isPresent());
+    }
+
+    @Test
+    void cancellingAnOrderThatIsNoLongerPlacedIsRejected() {
+        OrderManager manager = new OrderManager();
+        Order order = manager.placeOrder(12, onePilau()).orElseThrow();
+        manager.advanceStatus(order.getId(), OrderStatus.PREPARING);
+
+        Optional<Order> cancelled = manager.cancelOrder(order.getId());
+
+        assertFalse(cancelled.isPresent());
+        assertTrue(manager.findById(order.getId()).isPresent());
+    }
+
+    @Test
+    void cancellingAnUnknownOrderIsRejected() {
+        OrderManager manager = new OrderManager();
+        assertFalse(manager.cancelOrder("no-such-order").isPresent());
+    }
+
+    @Test
     void waitressCallActivatesOnlyOnceUntilCleared() {
         OrderManager manager = new OrderManager();
 

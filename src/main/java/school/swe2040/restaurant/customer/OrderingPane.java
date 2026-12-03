@@ -71,6 +71,7 @@ public final class OrderingPane extends BorderPane {
         setBottom(buildMyOrdersArea());
 
         connection.setOnStatusChanged(this::onOrderStatusChanged);
+        connection.setOnOrderCancelled(this::onOrderCancelled);
         connection.setOnDisconnected(this::onDisconnected);
     }
 
@@ -319,12 +320,29 @@ public final class OrderingPane extends BorderPane {
         OrderStatusCard card = statusCardsByOrderId.get(order.getId());
         if (card == null) {
             String orderId = order.getId();
-            card = new OrderStatusCard(order, this::startEditing,
+            card = new OrderStatusCard(order, this::startEditing, connection::cancelOrder,
                     (stars, comment) -> connection.submitFeedback(orderId, stars, comment));
             statusCardsByOrderId.put(order.getId(), card);
             myOrdersBox.getChildren().add(0, card);
         } else {
             card.updateStatus(order);
+        }
+    }
+
+    private void onOrderCancelled(String orderId) {
+        OrderStatusCard card = statusCardsByOrderId.remove(orderId);
+        if (card != null) {
+            myOrdersBox.getChildren().remove(card);
+        }
+        if (statusCardsByOrderId.isEmpty() && !myOrdersBox.getChildren().contains(emptyOrdersHint)) {
+            myOrdersBox.getChildren().add(emptyOrdersHint);
+        }
+        // An order being edited when it gets cancelled (e.g. the kitchen
+        // raced ahead and this card's Cancel was already stale) should not
+        // leave the cart stuck in "Save Changes" mode for a now-gone order.
+        if (orderId.equals(editingOrderId)) {
+            cartItems.clear();
+            stopEditing();
         }
     }
 
@@ -368,12 +386,28 @@ public final class OrderingPane extends BorderPane {
             Label priceLabel = new Label(Money.format(item.getLineTotal()));
             priceLabel.getStyleClass().add("cart-item-price");
 
+            Button editButton = new Button("✎");
+            editButton.getStyleClass().add("edit-cart-item-button");
+            Tooltip.install(editButton, new Tooltip("Change quantity or customisations"));
+            editButton.setOnAction(event -> {
+                CustomizeDialog dialog = new CustomizeDialog(item, getScene() == null ? null : getScene().getWindow());
+                dialog.promptForOrderItem().ifPresent(updated -> {
+                    int index = cartItems.indexOf(item);
+                    if (index >= 0) {
+                        cartItems.set(index, updated);
+                    }
+                });
+            });
+
             Button removeButton = new Button("×");
             removeButton.getStyleClass().add("remove-button");
             Tooltip.install(removeButton, new Tooltip("Remove"));
             removeButton.setOnAction(event -> cartItems.remove(item));
 
-            VBox priceAndRemove = new VBox(6, priceLabel, removeButton);
+            HBox editAndRemoveRow = new HBox(4, editButton, removeButton);
+            editAndRemoveRow.setAlignment(Pos.CENTER_RIGHT);
+
+            VBox priceAndRemove = new VBox(6, priceLabel, editAndRemoveRow);
             priceAndRemove.setAlignment(Pos.CENTER_RIGHT);
 
             HBox row = new HBox(10, qtyBadge, labels, priceAndRemove);
