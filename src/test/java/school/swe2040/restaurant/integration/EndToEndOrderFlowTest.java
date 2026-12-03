@@ -198,4 +198,154 @@ class EndToEndOrderFlowTest {
         firstCustomer.close();
         secondCustomer.close();
     }
+
+    @Test
+    @Timeout(10)
+    void editingAPlacedOrderReachesTheKitchenButIsRejectedOnceItsPreparing() throws Exception {
+        int tableNumber = 11;
+        BlockingQueue<Order> kitchenEvents = new LinkedBlockingQueue<>();
+        BlockingQueue<Order> customerEvents = new LinkedBlockingQueue<>();
+
+        ServerConnection kitchen = ServerConnection.connectAsKitchen(HOST, TEST_PORT);
+        kitchen.setOnOrderCreated(kitchenEvents::add);
+        kitchen.setOnStatusChanged(kitchenEvents::add);
+
+        ServerConnection customer = ServerConnection.connectAsCustomer(HOST, TEST_PORT, tableNumber);
+        customer.setOnStatusChanged(customerEvents::add);
+
+        MenuItem pilau = MenuCatalog.findById("main-pilau").orElseThrow();
+        OrderItem original = new OrderItem(pilau, 1, null, null, List.of(), "");
+        customer.placeOrder(new Order(java.util.UUID.randomUUID().toString(), tableNumber,
+                List.of(original), OrderStatus.PLACED, java.time.Instant.now()));
+
+        Order seenByKitchen = kitchenEvents.poll(5, TimeUnit.SECONDS);
+        assertNotNull(seenByKitchen, "kitchen never received the new order");
+        customerEvents.poll(5, TimeUnit.SECONDS); // drain the place-order confirmation
+
+        MenuItem samosa = MenuCatalog.findById("starter-samosa").orElseThrow();
+        OrderItem replacement = new OrderItem(samosa, 2, null, null, List.of(), "");
+        customer.editOrder(seenByKitchen.getId(), List.of(replacement));
+
+        Order editSeenByKitchen = kitchenEvents.poll(5, TimeUnit.SECONDS);
+        assertNotNull(editSeenByKitchen, "kitchen never saw the edited order");
+        assertEquals(1, editSeenByKitchen.getItems().size());
+        assertEquals("starter-samosa", editSeenByKitchen.getItems().get(0).getMenuItem().getId());
+
+        Order editSeenByCustomer = customerEvents.poll(5, TimeUnit.SECONDS);
+        assertNotNull(editSeenByCustomer, "customer never got its own edit confirmed back");
+        assertEquals("starter-samosa", editSeenByCustomer.getItems().get(0).getMenuItem().getId());
+
+        kitchen.advanceOrder(seenByKitchen.getId(), OrderStatus.PREPARING);
+        assertNotNull(kitchenEvents.poll(5, TimeUnit.SECONDS), "advance-to-preparing event never arrived");
+        customerEvents.poll(5, TimeUnit.SECONDS); // drain the matching customer-side event
+
+        customer.editOrder(seenByKitchen.getId(), List.of(original));
+        assertEquals(null, kitchenEvents.poll(1, TimeUnit.SECONDS),
+                "an edit once the kitchen has started preparing must be rejected, not broadcast");
+        assertEquals(null, customerEvents.poll(1, TimeUnit.SECONDS));
+
+        kitchen.close();
+        customer.close();
+    }
+
+    @Test
+    @Timeout(10)
+    void feedbackIsOnlyDeliveredBackToTheCustomerOnceServed() throws Exception {
+        int tableNumber = 12;
+        BlockingQueue<Order> kitchenEvents = new LinkedBlockingQueue<>();
+        BlockingQueue<Order> customerEvents = new LinkedBlockingQueue<>();
+
+        ServerConnection kitchen = ServerConnection.connectAsKitchen(HOST, TEST_PORT);
+        kitchen.setOnOrderCreated(kitchenEvents::add);
+        kitchen.setOnStatusChanged(kitchenEvents::add);
+
+        ServerConnection customer = ServerConnection.connectAsCustomer(HOST, TEST_PORT, tableNumber);
+        customer.setOnStatusChanged(customerEvents::add);
+
+        MenuItem pilau = MenuCatalog.findById("main-pilau").orElseThrow();
+        OrderItem item = new OrderItem(pilau, 1, null, null, List.of(), "");
+        customer.placeOrder(new Order(java.util.UUID.randomUUID().toString(), tableNumber,
+                List.of(item), OrderStatus.PLACED, java.time.Instant.now()));
+
+        Order order = kitchenEvents.poll(5, TimeUnit.SECONDS);
+        assertNotNull(order);
+        customerEvents.poll(5, TimeUnit.SECONDS);
+
+        customer.submitFeedback(order.getId(), 5, "Too early");
+        assertEquals(null, customerEvents.poll(1, TimeUnit.SECONDS),
+                "feedback submitted before SERVED must not be accepted");
+
+        kitchen.advanceOrder(order.getId(), OrderStatus.PREPARING);
+        kitchenEvents.poll(5, TimeUnit.SECONDS);
+        customerEvents.poll(5, TimeUnit.SECONDS);
+        kitchen.advanceOrder(order.getId(), OrderStatus.READY);
+        kitchenEvents.poll(5, TimeUnit.SECONDS);
+        customerEvents.poll(5, TimeUnit.SECONDS);
+        kitchen.advanceOrder(order.getId(), OrderStatus.SERVED);
+        kitchenEvents.poll(5, TimeUnit.SECONDS);
+        customerEvents.poll(5, TimeUnit.SECONDS);
+
+        customer.submitFeedback(order.getId(), 5, "Loved it");
+        Order withFeedback = customerEvents.poll(5, TimeUnit.SECONDS);
+        assertNotNull(withFeedback, "the customer never got their own feedback confirmed back");
+        assertTrue(withFeedback.hasFeedback());
+        assertEquals(5, withFeedback.getRatingStars());
+        assertEquals("Loved it", withFeedback.getFeedbackComment());
+
+        kitchen.close();
+        customer.close();
+    }
+
+    @Test
+    @Timeout(10)
+    void callingAndClearingAWaitressReachesEveryKitchenDisplay() throws Exception {
+        int tableNumber = 13;
+        BlockingQueue<Boolean> waitressEvents = new LinkedBlockingQueue<>();
+
+        ServerConnection kitchen = ServerConnection.connectAsKitchen(HOST, TEST_PORT);
+        kitchen.setOnWaitressCall((table, active) -> {
+            if (table == tableNumber) {
+                waitressEvents.add(active);
+            }
+        });
+
+        ServerConnection customer = ServerConnection.connectAsCustomer(HOST, TEST_PORT, tableNumber);
+        customer.callWaitress(tableNumber);
+
+        Boolean firstCall = waitressEvents.poll(5, TimeUnit.SECONDS);
+        assertEquals(Boolean.TRUE, firstCall, "kitchen never saw the waitress call activate");
+
+        kitchen.clearWaitressCall(tableNumber);
+        Boolean cleared = waitressEvents.poll(5, TimeUnit.SECONDS);
+        assertEquals(Boolean.FALSE, cleared, "kitchen never saw the waitress call cleared");
+
+        kitchen.close();
+        customer.close();
+    }
+
+    @Test
+    @Timeout(10)
+    void aDisconnectingTableAutomaticallyClearsItsWaitressCall() throws Exception {
+        int tableNumber = 14;
+        BlockingQueue<Boolean> waitressEvents = new LinkedBlockingQueue<>();
+
+        ServerConnection kitchen = ServerConnection.connectAsKitchen(HOST, TEST_PORT);
+        kitchen.setOnWaitressCall((table, active) -> {
+            if (table == tableNumber) {
+                waitressEvents.add(active);
+            }
+        });
+
+        ServerConnection customer = ServerConnection.connectAsCustomer(HOST, TEST_PORT, tableNumber);
+        customer.callWaitress(tableNumber);
+        assertEquals(Boolean.TRUE, waitressEvents.poll(5, TimeUnit.SECONDS));
+
+        customer.close();
+
+        Boolean clearedOnDisconnect = waitressEvents.poll(5, TimeUnit.SECONDS);
+        assertEquals(Boolean.FALSE, clearedOnDisconnect,
+                "a table's standing waitress call must not outlive its connection");
+
+        kitchen.close();
+    }
 }
